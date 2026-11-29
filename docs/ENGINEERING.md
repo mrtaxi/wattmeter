@@ -922,6 +922,27 @@ Verified on device: the footer renders and the link launches the browser.
 - Version 0.3.1 (versionCode 4). The OnePlus 7 no-root check is pending the
   user's next log.
 
+## ACol probe (2026-11-29)
+
+Read-only check on the Ace 2 Pro for the metrics proposed in the ACol review:
+
+- `battery_rm=2890` mAh and `charge_counter=2890000` uAh agree, so remaining
+  mAh/Wh can use `battery_rm` with `charge_counter` as a fallback.
+- `bcc_parms` has 19 fields; cell voltages 3969/3963 mV, current 650 (the
+  driver's mA basis), temperature 30.2 C. BatteryManager reported 246 at the
+  same moment; bcc is a useful cross-check but needs its own unit handling.
+- `battery_log_head` on this ROM exposes only `batt_temp`, `charge_type` and
+  `mmi_chg`; there is no `batt_qmax`, `fv_mv` or `batt_full`. `charge_type=0`
+  while unplugged.
+- `GAUGE_TERM_VOLTAGE`, `/proc/device-tree/soc/oplus,mms_gauge` and
+  `battery_type` are missing, so the ACol SOH/FCC compensation reversal cannot
+  be reproduced on this device. Keep SOH as a vendor estimate and show the
+  capacity ratio separately.
+- Public `cycle_count=5` versus vendor `battery_cc=1174`; they must be labelled
+  separately if both are exposed.
+- USB was offline, so input voltage, target current and the charge-type map
+  remain untested until the charger is connected.
+
 ## Field test (24 h, starts 2026-11-29)
 
 Development paused for a day-long run of the current build (0.1, stage 13).
