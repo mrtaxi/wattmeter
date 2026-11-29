@@ -33,6 +33,7 @@ root; root only unlocks vendor health data.
 - **OnePlus Ace 2 Pro** (12/24 GB RAM), Android 14 (ColorOS 14),
   Snapdragon 8 Gen 2, 5000 mAh 2S pack, 150 W SuperVOOC charger.
 - The current-unit heuristic was also checked on a OnePlus 7.
+- **OnePlus 7 (GM1900), Android 10, no root:** public values only; the diagnostics export and the µA heuristic were verified with `current_now=-996000` (treated as µA, not 854 A).
 
 Other devices are untested. See [Device support](#device-support) if you want
 your phone added.

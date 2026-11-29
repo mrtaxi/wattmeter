@@ -69,6 +69,7 @@ APK: `build/wattmeter-0.2.apk`, 103 KB, signed V3, package
 | Battery | 5000 mAh design, FCC 4302 mAh, SOH 91 %, 1171 cycles |
 | Charger | 150 W SuperVOOC-class, proprietary handshake |
 | Root | Magisk/KernelSU `su` available |
+| Second test device | OnePlus 7 (GM1900), Android 10 (SDK 29), no root; public values only |
 
 ---
 
