@@ -114,6 +114,7 @@ final class RunLoader {
                     int soc = Integer.parseInt(v[2].trim());
                     boolean charging = "1".equals(v[7].trim());
                     float watts = (float) Math.abs(Double.parseDouble(v[9].trim()));
+                    if (!PowerEngine.plausible(watts)) continue;
                     out.add(new Row(ms, charging, soc, watts));
                 } catch (NumberFormatException ignored) {
                 }

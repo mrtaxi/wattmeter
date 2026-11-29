@@ -16,8 +16,9 @@ import java.util.Locale;
 /**
  * Builds a sanitized diagnostics report for device-support requests.
  * It contains device/build strings, public battery values, optional vendor
- * values and app settings. It never includes serial numbers, IMEI, Android ID,
- * MAC addresses or session contents.
+ * values, engine calibration state and app settings. It never includes serial
+ * numbers, IMEI, Android ID or MAC addresses; session data is limited to a
+ * summary, the maximum-power row and a few outliers.
  */
 final class Diagnostics {
 
@@ -28,7 +29,7 @@ final class Diagnostics {
         StringBuilder sb = new StringBuilder(4096);
         SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US);
         sb.append("Wattmeter diagnostics\n");
-        sb.append("# no serial numbers, IMEI, Android ID, MAC or session contents\n");
+        sb.append("# no serial numbers, IMEI, Android ID or MAC; sessions are summarized\n");
         sb.append("generated=").append(iso.format(new Date())).append('\n');
 
         try {
@@ -99,6 +100,9 @@ final class Diagnostics {
             sb.append('\n').append(RootReader.rawDiagnostics()).append('\n');
         }
 
+        sb.append("\n[engine]\n")
+                .append(MonitorService.engineState).append('\n');
+
         sb.append("\n[settings]\n");
         sb.append("fixed_scale=").append(Prefs.fixedScale(c)).append('\n');
         sb.append("log_discharge=").append(Prefs.logDischarge(c)).append('\n');
@@ -115,6 +119,7 @@ final class Diagnostics {
         append(sb, "files", st.files);
         append(sb, "bytes", st.bytes);
         append(sb, "oldest_ms", st.oldestMs);
+        sb.append('\n').append(SessionStore.diagnostics(c, 5));
 
         sb.append("\n[service]\n");
         sb.append("alive=").append(MonitorService.alive).append('\n');

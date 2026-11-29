@@ -51,10 +51,11 @@ Keep this file updated after every milestone.
 | 30 | In-app copyright and repository link | done, verified on device |
 | 31 | Diagnostics export for device support | done, verified on device |
 | 32 | Weekly repository stats, self-hosted badges, Pages dashboard | done, verified on GitHub |
-| Field test | 24 h run of build 0.2 on the device | restarted 2026-11-29 20:34 |
+| 33 | Unit-latch fix, 300 W plausibility filter, richer diagnostics | done, verified on device |
+| Field test | 24 h run of build 0.3 on the device | restarted 2026-11-29 22:29 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.2.apk`, 103 KB, signed V3, package
+APK: `build/wattmeter-0.3.apk`, 102 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -879,6 +880,33 @@ Verified on device: the footer renders and the link launches the browser.
 - Verified: workflow run 46305992410 succeeded and committed the first
   snapshot; the page, `stats.json`, Chart.js and badges are reachable; the
   portfolio root still shows its own page ("Max · DevOps Engineer").
+
+## Stage 33 implementation (unit latch, plausibility filter, diagnostics)
+
+- Root cause of the 4400 W / 2246 W / 226 W spikes: `unitsKnown` was latched
+  from the first valid sample. If the service started at low current, it chose
+  mA; when the charger was connected and the driver switched to uA (996000),
+  the mA factor produced ~4348 W. The 10x drop after unplug (514000 -> 51400)
+  produced 2246 -> 226 W without any calibration.
+- `PowerEngine` now defaults to uA (the documented Android unit), never latches
+  mA from a low sample, confirms uA on `|current| > 20_000`, and re-probes after
+  a mode change. Calibration still refines the factor per mode.
+- `PowerEngine.MAX_POWER_W = 300`: samples above the limit are kept in the
+  calibration window but not shown or recorded. Filters were added in
+  `MonitorService`, `SessionLog`, `LiveDischarge`, `SessionStore.load` and
+  `RunLoader.read`, so old CSV rows above 300 W no longer reach the charts.
+- Diagnostics now includes `[engine]`: computed power/current, both factors,
+  calibration flags, unitsKnown, window, raw current/charge/voltage and mode.
+  Session summary: newest 5 files, row/mode counts, max-power row, outlier
+  count and up to 8 outliers over 300 W. The hint, README and issue template
+  now say session data is a summary/outliers, not full contents.
+- Synthetic test: low idle samples followed by a 996000 uA charger sample give
+  4.35 W, not 4348 W; 51400 uA gives 0.226 W, not 226 W; `plausible()` rejects
+  4400/2246 and accepts 226/82.
+- A 226 W row is below the 300 W filter; old OnePlus 7 sessions containing that
+  value still need manual cleanup (Settings -> Clear now) or remain in charts.
+- Version 0.3 (versionCode 3). Verified on the Ace 2 Pro: diagnostics export
+  includes engine state and session summaries; service/session flow works.
 
 ## Field test (24 h, starts 2026-11-29)
 

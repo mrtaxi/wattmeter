@@ -157,5 +157,5 @@
     <string name="diagnostics_collecting">Збираю діагностику…</string>
     <string name="diagnostics_failed">Не вдалося створити файл діагностики</string>
     <string name="diagnostics_subject">Діагностика Wattmeter</string>
-    <string name="diagnostics_hint">Додайте цей файл до issue про підтримку пристрою. У ньому модель, збірка, значення батареї та налаштування; без серійників і вмісту сесій.</string>
+    <string name="diagnostics_hint">Додайте цей файл до issue про підтримку пристрою. У ньому модель, збірка, значення батареї та налаштування; без серійників; дані сесій — лише підсумок і рядки-викиди.</string>
 </resources>

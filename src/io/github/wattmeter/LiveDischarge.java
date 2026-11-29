@@ -23,6 +23,7 @@ final class LiveDischarge {
     }
 
     static synchronized void add(long timeMs, int soc, float watts) {
+        if (!PowerEngine.plausible(watts)) return;
         if (startMs < 0) startMs = timeMs;
         if (POINTS.size() >= CAP) POINTS.remove(0);
         POINTS.add(new SessionStore.Point((timeMs - startMs) / 60000.0, timeMs, soc, watts));

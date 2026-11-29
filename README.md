@@ -200,7 +200,7 @@ and attach the diagnostics file. Do **not** paste a full `logcat` or a full
 
 The easiest route is **Settings → Export diagnostics** in the app. It writes a
 text file with the device/build strings, public and vendor battery values and
-the app settings, without serial numbers or session contents. Attach that file
+the app settings, without serial numbers; session data is limited to a summary and outlier rows. Attach that file
 to the issue. The commands below are a fallback.
 
 Collecting the values (run in Termux; some files need root):
@@ -228,7 +228,7 @@ phone number and location. Send only the files above; do not attach a full
 `dumpsys` or `logcat`.
 
 The exported file contains the same fields as the list above. Review it before
-attaching; it never includes session contents or identifiers, but it does show
+attaching; it never includes full session contents or identifiers, but it does show
 your exact model and build.
 
 ## License

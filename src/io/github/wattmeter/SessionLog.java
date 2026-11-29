@@ -55,6 +55,7 @@ final class SessionLog {
 
     synchronized void add(Snapshot s, double powerW) {
         if (out == null) return;
+        if (!PowerEngine.plausible(powerW)) return;
         if (s.timeMs - lastWrite < 1500) return;
         lastWrite = s.timeMs;
         try {

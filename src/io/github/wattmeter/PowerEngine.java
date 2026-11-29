@@ -1,6 +1,7 @@
 package io.github.wattmeter;
 
 import java.util.ArrayDeque;
+import java.util.Locale;
 
 /**
  * Turns raw platform readings into physical values.
@@ -22,8 +23,20 @@ public final class PowerEngine {
     /** Fallbacks before calibration settles; refined per device on first sample. */
     public static final double DEFAULT_MA = 0.001;   // A per raw unit (mA, 1:1)
     public static final double DEFAULT_UA = 1e-6;    // A per raw unit (uA, 1:1)
-    public static final double DEFAULT_CHARGING = DEFAULT_MA;
-    public static final double DEFAULT_DISCHARGING = DEFAULT_MA;
+    // Android documents CURRENT_NOW in uA; starting in uA avoids a 1000x
+    // over-report on devices that really use uA. mA-only devices under-report
+    // until the calibration window settles, which is visible as a provisional
+    // value instead of a chart-breaking spike.
+    public static final double DEFAULT_CHARGING = DEFAULT_UA;
+    public static final double DEFAULT_DISCHARGING = DEFAULT_UA;
+
+    /** Anything above this is treated as a bad sample, not a real phone load. */
+    public static final double MAX_POWER_W = 300.0;
+
+    public static boolean plausible(double watts) {
+        return !Double.isNaN(watts) && !Double.isInfinite(watts)
+                && Math.abs(watts) <= MAX_POWER_W;
+    }
 
     private static final long WINDOW_MS = 180_000L;
     private static final long MIN_SPAN_MS = 60_000L;
@@ -47,14 +60,9 @@ public final class PowerEngine {
     public void add(Snapshot s) {
         if (!s.valid()) return;
 
-        if (!unitsKnown) {
-            // CURRENT_NOW is documented in uA but many drivers report mA.
-            // A phone drawing more than 20 A is implausible, so a large value
-            // means microamps; use the neutral 1:1 default until calibration.
-            double raw = Math.abs((double) s.currentRaw);
-            double f = raw > 20_000 ? DEFAULT_UA : DEFAULT_MA;
-            if (!calibratedCharging) factorCharging = f;
-            if (!calibratedDischarging) factorDischarging = f;
+        if (Math.abs((double) s.currentRaw) > 20_000) {
+            // A phone drawing more than 20 A is implausible, so this confirms
+            // microamps. Low samples are ambiguous and must not latch mA.
             unitsKnown = true;
         }
 
@@ -62,22 +70,33 @@ public final class PowerEngine {
         lastCharging = s.charging;
 
         if (modeChanged) {
-            // do not smooth across a mode change and do not trust the old window
+            // Do not smooth across a mode change and do not trust the old
+            // window. The factor for the new mode may still be provisional.
             window.clear();
-            emaPowerW = powerW(s);
             avgValid = false;
-            lastMs = s.timeMs;
+            emaPowerW = 0;
+            hasPower = false;
         }
 
-        if (!modeChanged && lastMs != 0 && s.timeMs > lastMs) {
-            double dtSec = (s.timeMs - lastMs) / 1000.0;
-            double instant = powerW(s);
-            double alpha = 1.0 - Math.exp(-dtSec / 12.0);
-            emaPowerW = emaPowerW == 0 ? instant : emaPowerW + alpha * (instant - emaPowerW);
-        } else if (!modeChanged && lastMs == 0) {
-            emaPowerW = powerW(s);
+        double instant = powerW(s);
+        if (plausible(instant)) {
+            if (!modeChanged && lastMs != 0 && s.timeMs > lastMs) {
+                double dtSec = (s.timeMs - lastMs) / 1000.0;
+                double alpha = 1.0 - Math.exp(-dtSec / 12.0);
+                emaPowerW = emaPowerW == 0
+                        ? instant
+                        : emaPowerW + alpha * (instant - emaPowerW);
+            } else {
+                emaPowerW = instant;
+            }
+            hasPower = true;
+        } else {
+            // Keep the raw sample for calibration, but never show or record a
+            // wild value. The next plausible sample restores the display.
+            emaPowerW = 0;
+            avgValid = false;
+            hasPower = false;
         }
-        hasPower = true;
         lastMs = s.timeMs;
 
         window.addLast(s);
@@ -115,6 +134,51 @@ public final class PowerEngine {
 
     public double getFactor() {
         return lastMs == 0 ? 0 : factor(lastCharging);
+    }
+
+    public double getFactorCharging() {
+        return factorCharging;
+    }
+
+    public double getFactorDischarging() {
+        return factorDischarging;
+    }
+
+    public boolean isCalibratedCharging() {
+        return calibratedCharging;
+    }
+
+    public boolean isCalibratedDischarging() {
+        return calibratedDischarging;
+    }
+
+    public boolean unitsKnown() {
+        return unitsKnown;
+    }
+
+    /** Compact state for a support report; includes raw values and factors. */
+    public String diagnostics(Snapshot s) {
+        StringBuilder b = new StringBuilder();
+        b.append("has_power=").append(hasPower).append('\n');
+        b.append("power_w=").append(fmt(emaPowerW)).append('\n');
+        b.append("average_w=").append(fmt(getAveragePowerW())).append('\n');
+        b.append("current_a=").append(fmt(getBatteryCurrentA())).append('\n');
+        b.append("factor_charging=").append(fmt(factorCharging)).append('\n');
+        b.append("factor_discharging=").append(fmt(factorDischarging)).append('\n');
+        b.append("calibrated_charging=").append(calibratedCharging).append('\n');
+        b.append("calibrated_discharging=").append(calibratedDischarging).append('\n');
+        b.append("units_known=").append(unitsKnown).append('\n');
+        b.append("window_s=").append(getWindowSeconds()).append('\n');
+        b.append("raw_current=").append(s.currentRaw).append('\n');
+        b.append("raw_charge=").append(s.chargeRaw).append('\n');
+        b.append("voltage_mv=").append(s.voltageMv).append('\n');
+        b.append("charging=").append(s.charging).append('\n');
+        b.append("plugged=").append(s.plugged).append('\n');
+        return b.toString();
+    }
+
+    private static String fmt(double value) {
+        return String.format(Locale.US, "%.6f", value);
     }
 
     /** Calibration window length in seconds, for the "calibrating…" hint. */
@@ -187,6 +251,7 @@ public final class PowerEngine {
             factorDischarging = candidate;
             calibratedDischarging = true;
         }
+        unitsKnown = true;
 
         double volts = last.voltageMv / 1000.0;
         avgPowerW = (charging ? 1 : -1) * slopeA * volts;

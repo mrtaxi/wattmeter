@@ -21,6 +21,7 @@ public class MonitorService extends Service {
 
     static final String ACTION_STOP = "io.github.wattmeter.action.STOP";
     static volatile boolean alive;
+    static volatile String engineState = "service not running";
 
     private static final long NOTIFY_MIN_INTERVAL_MS = 3000;
     private static final long TICK_MS = 5000;
@@ -117,6 +118,7 @@ public class MonitorService extends Service {
     public void onDestroy() {
         running = false;
         alive = false;
+        engineState = "service stopped";
         session.stop();
         handler.removeCallbacksAndMessages(null);
         try {
@@ -151,6 +153,7 @@ public class MonitorService extends Service {
         if (!s.valid()) return;
 
         engine.add(s);
+        engineState = engine.diagnostics(s);
         last = s;
 
         if (s.plugged && !lastPlugged) {
@@ -161,10 +164,12 @@ public class MonitorService extends Service {
         boolean record = s.plugged || Prefs.logDischarge(this);
         if (!session.isOpen() && record) session.start(this);
         if (!s.plugged && !record) session.stop();
-        session.add(s, engine.getPowerW());
-        if (!s.plugged) {
-            LiveDischarge.add(s.timeMs, s.levelPct,
-                    (float) Math.abs(engine.getPowerW()));
+        if (engine.hasPower() && PowerEngine.plausible(engine.getPowerW())) {
+            session.add(s, engine.getPowerW());
+            if (!s.plugged) {
+                LiveDischarge.add(s.timeMs, s.levelPct,
+                        (float) Math.abs(engine.getPowerW()));
+            }
         }
         lastPlugged = s.plugged;
 

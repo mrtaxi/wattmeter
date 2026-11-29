@@ -9,7 +9,7 @@ body:
 
         **First run Settings → Export diagnostics in the app** and attach the
         generated `.txt` file. It contains the model, build, battery/vendor
-        values and settings, but no serial numbers or session contents.
+        values and settings, but no serial numbers; session data is limited to a summary and outliers.
 
         Also attach one charge and one discharge CSV from the app, plus
         screenshots if useful. Do **not** attach a full `logcat` or a full
