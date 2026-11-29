@@ -1175,6 +1175,30 @@ Open items, in rough order:
   current state (`root: on` / `root: off`) and toggles `Prefs.rootEnabled`,
   keeping the hint and the same behaviour. UI-only; not implemented.
 
+From the ACol-Battery review (ideas only; no code copied):
+
+- **Gauge metrics from `bcc_parms` and `battery_rm`.** Parse the 19-field
+  `battery/bcc_parms` in `RootReader` (cell voltages at 6/11, current at 8,
+  temperature at 7/10). Read `battery_rm` as the remaining-capacity source
+  with `CHARGE_COUNTER` / `charge_now` fallbacks, show remaining mAh/Wh and
+  record the source in diagnostics. Read-only; no change to the power engine.
+- **USB input and charge protocol.** Show `usb/voltage_now`, the effective
+  target input current (`WIRED_ICL`/`WIRED_FCC`, `VOOC_CURR`, `PPS_CURR`,
+  `UFCS_CURR`) and map `battery_log_content.charge_type` (SDP, DCP, CDP, ACA,
+  Type-C, PD, PD DRP, PPS, PD SDP, Apple, QC2, QC3, VOOC, SUPERVOOC, UFCS).
+  Read-only.
+- **Public cycle count.** Use `BatteryManager.EXTRA_CYCLE_COUNT` where Android
+  provides it (14+) before falling back to the root `cycle_count` node.
+- **SOH/FCC compensation probe.** Read
+  `/proc/oplus-votable/GAUGE_TERM_VOLTAGE/status` and the device-tree
+  `deep_spec,term_coeff` table, reverse the driver integer offsets for SOH and
+  FCC, and show both raw and vendor values in diagnostics. Do not store the
+  battery serial. Verify on the Ace 2 Pro before changing the UI.
+- **Session energy and rate.** Add Wh per charge/discharge run, average power,
+  `%/h` and remaining/screen-on time estimates; overlaps the ETA and history
+  items above.
+
+
 Removed from the backlog:
 
 - Session storage growth — implemented in stage 26 (30-day retention,
