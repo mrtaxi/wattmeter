@@ -52,10 +52,11 @@ Keep this file updated after every milestone.
 | 31 | Diagnostics export for device support | done, verified on device |
 | 32 | Weekly repository stats, self-hosted badges, Pages dashboard | done, verified on GitHub |
 | 33 | Unit-latch fix, 300 W plausibility filter, richer diagnostics | done, verified on device |
-| Field test | 24 h run of build 0.3 on the device | restarted 2026-11-29 22:29 |
+| 34 | History empty state distinguishes no-root from no-samples | done, verified by code review |
+| Field test | 24 h run of build 0.3.1 on the device | restarted 2026-11-29 22:41 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.3.apk`, 102 KB, signed V3, package
+APK: `build/wattmeter-0.3.1.apk`, 102 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -908,6 +909,19 @@ Verified on device: the footer renders and the link launches the browser.
 - Version 0.3 (versionCode 3). Verified on the Ace 2 Pro: diagnostics export
   includes engine state and session summaries; service/session flow works.
 
+## Stage 34 implementation (history empty state)
+
+- The History tab no longer says "history appears after the first samples" on
+  devices where root is disabled. With root off it now says that health
+  history requires root and that SOH, capacity, qmax and cycles come from the
+  vendor battery driver; the q1/q2 hint is hidden.
+- With root enabled but no samples yet, it says that the app reads vendor
+  samples while charging and asks to check that root access is granted.
+- Strings added in English, Russian and Ukrainian; the table is unchanged
+  when rows exist.
+- Version 0.3.1 (versionCode 4). The OnePlus 7 no-root check is pending the
+  user's next log.
+
 ## Field test (24 h, starts 2026-11-29)
 
 Development paused for a day-long run of the current build (0.1, stage 13).
@@ -1148,6 +1162,12 @@ Open items, in rough order:
 - **ETA to full** based on the measured curve, not a linear extrapolation.
 - **Optional rolling sparkline** for the last 30–60 min, independent of
   sessions.
+
+- **Persist calibrated factors between launches.** Save `factorCharging` and
+  `factorDischarging` (plus the calibrated flags) after a successful
+  calibration and load them into a new `PowerEngine` on service start, so
+  mA-only devices do not under-report during the first 60–180 s after a
+  restart. Needs a reset when the device or ROM changes. Not implemented.
 
 Removed from the backlog:
 

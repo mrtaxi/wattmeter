@@ -80,8 +80,9 @@ Root is needed only for vendor data:
 - bus/charger voltage and VOOC/SuperVOOC state;
 - the cell measurement history.
 
-Without root the Health and Cells cards are hidden (cell values saved during
-an earlier root session may still be shown). Nothing else is disabled.
+Without root the Health and Cells cards and the Health history tab explain
+that root is required (cell values saved during an earlier root session may
+still be shown). Nothing else is disabled.
 
 ## Requirements
 

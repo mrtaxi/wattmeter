@@ -109,6 +109,7 @@ public class MainActivity extends Activity {
 
     private HistoryTable historyTable;
     private TextView historyEmpty;
+    private TextView historyHint;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {        @Override
         public void onReceive(Context context, Intent intent) {
@@ -468,12 +469,12 @@ public class MainActivity extends Activity {
     private View buildHistoryTab() {
         LinearLayout root = column();
 
-        TextView hint = new TextView(this);
-        hint.setTextSize(12f);
-        hint.setTextColor(0xFF9A9A9E);
-        hint.setText(R.string.history_hint);
-        hint.setPadding(0, 0, 0, dp(10));
-        root.addView(hint);
+        historyHint = new TextView(this);
+        historyHint.setTextSize(12f);
+        historyHint.setTextColor(0xFF9A9A9E);
+        historyHint.setText(R.string.history_hint);
+        historyHint.setPadding(0, 0, 0, dp(10));
+        root.addView(historyHint);
 
         historyEmpty = new TextView(this);
         historyEmpty.setTextSize(13f);
@@ -491,9 +492,15 @@ public class MainActivity extends Activity {
         if (historyTable == null) return;
         List<CellsHistory.Row> rows = CellsHistory.load(this, 100);
         boolean empty = rows.isEmpty();
+        boolean root = Prefs.rootEnabled(this);
+        historyHint.setVisibility(root ? View.VISIBLE : View.GONE);
         historyEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         historyTable.setVisibility(empty ? View.GONE : View.VISIBLE);
-        if (empty) return;
+        if (empty) {
+            historyEmpty.setText(root ? R.string.history_waiting_root
+                    : R.string.history_no_root);
+            return;
+        }
         historyTable.setData(rows, new String[]{
                 getString(R.string.hist_date),
                 getString(R.string.hist_q1),

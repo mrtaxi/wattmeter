@@ -158,4 +158,6 @@
     <string name="diagnostics_failed">Не вдалося створити файл діагностики</string>
     <string name="diagnostics_subject">Діагностика Wattmeter</string>
     <string name="diagnostics_hint">Додайте цей файл до issue про підтримку пристрою. У ньому модель, збірка, значення батареї та налаштування; без серійників; дані сесій — лише підсумок і рядки-викиди.</string>
+    <string name="history_no_root">Історія здоров&#8217;я потребує root. SOH, реальна ємність, qmax і цикли беруться з вендорного драйвера батареї.</string>
+    <string name="history_waiting_root">Вендорних замірів поки немає. Застосунок читає їх під час заряджання; перевірте, що root-доступ надано.</string>
 </resources>

@@ -165,4 +165,6 @@
     <string name="diagnostics_failed">Could not create the diagnostics file</string>
     <string name="diagnostics_subject">Wattmeter diagnostics</string>
     <string name="diagnostics_hint">Attach this file to a device-support issue. It contains the model, build, battery values and settings; no serial numbers; session data is limited to a summary and outlier rows.</string>
+    <string name="history_no_root">Health history requires root. SOH, full-charge capacity, qmax and cycle count come from the vendor battery driver.</string>
+    <string name="history_waiting_root">No vendor samples yet. The app reads them while charging; make sure root access is granted.</string>
 </resources>
