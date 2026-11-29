@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wattmeter — repository statistics</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0f1115;
+    --card: #1b1e26;
+    --line: #2b2f3a;
+    --text: #e6e8ee;
+    --muted: #9aa0a6;
+    --lime: #a3e635;
+    --orange: #ff8a00;
+    --blue: #7ab8ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--blue); }
+  header, main, footer { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 40px; padding-bottom: 8px; }
+  h1 { margin: 0 0 4px; font-size: 34px; letter-spacing: -0.02em; }
+  h1 span { color: var(--lime); }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .links { display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin: 22px 0 8px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .cards .card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .cards .card .value { font-size: 28px; font-weight: 650; margin-top: 4px; }
+  .charts { display: grid; gap: 16px; margin-top: 16px; }
+  .chart-card h2 { margin: 0 0 6px; font-size: 17px; }
+  .chart-card p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+  .chart-box { position: relative; height: 280px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pre { color: var(--orange); font-size: 12px; }
+  .muted { color: var(--muted); }
+  footer { padding-top: 10px; padding-bottom: 40px; font-size: 12px; color: var(--muted); }
+  @media (max-width: 520px) {
+    h1 { font-size: 28px; }
+    .chart-box { height: 230px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Watt<span>meter</span></h1>
+  <p class="sub">Repository activity — stars, downloads and commits. Updated weekly.</p>
+  <nav class="links">
+    <a href="https://github.com/mrtaxi/wattmeter">Repository</a>
+    <a href="https://github.com/mrtaxi/wattmeter/releases">Releases</a>
+    <a href="https://github.com/mrtaxi/wattmeter/blob/main/README.md">README</a>
+    <a href="https://github.com/mrtaxi/wattmeter/blob/main/docs/ENGINEERING.md">Engineering log</a>
+    <a href="https://github.com/mrtaxi/wattmeter/blob/main/docs/STATS.md">Weekly table</a>
+  </nav>
+</header>
+
+<main>
+  <section class="cards" id="cards" aria-label="Current totals"></section>
+
+  <section class="charts">
+    <article class="card chart-card">
+      <h2>Downloads</h2>
+      <p>Cumulative release-asset downloads; not unique users.</p>
+      <div class="chart-box"><canvas id="downloadsChart"></canvas></div>
+    </article>
+
+    <article class="card chart-card">
+      <h2>Stars and forks</h2>
+      <p>Weekly snapshots of the public repository counters.</p>
+      <div class="chart-box"><canvas id="starsChart"></canvas></div>
+    </article>
+
+    <article class="card chart-card">
+      <h2>Commits per week</h2>
+      <p>Last 52 weeks from GitHub commit activity, including automated stats commits.</p>
+      <div class="chart-box"><canvas id="commitsChart"></canvas></div>
+    </article>
+
+    <article class="card chart-card">
+      <h2>Releases</h2>
+      <table aria-label="Releases">
+        <thead>
+          <tr><th>Release</th><th>Published</th><th class="num">Downloads</th><th></th></tr>
+        </thead>
+        <tbody id="releaseRows"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+      </table>
+    </article>
+  </section>
+
+  <p class="muted" id="updated"></p>
+</main>
+
+<footer>
+  Generated from the public GitHub API. No analytics, no external requests:
+  Chart.js is served from <code>docs/vendor/</code>.
+</footer>
+
+<script src="vendor/chart.umd.js"></script>
+<script>
+(() => {
+  const fmt = new Intl.NumberFormat();
+  const lime = "#a3e635";
+  const orange = "#ff8a00";
+  const blue = "#7ab8ff";
+  const grid = "rgba(255,255,255,.07)";
+
+  Chart.defaults.color = "#9aa0a6";
+  Chart.defaults.borderColor = grid;
+  Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+  const card = (label, value) =>
+    `<div class="card"><div class="label">${label}</div><div class="value">${value}</div></div>`;
+
+  const setText = (id, text) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = text;
+  };
+
+  fetch("stats.json", { cache: "no-store" })
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    })
+    .then((data) => {
+      const snapshots = data.snapshots || [];
+      const releases = data.releases || [];
+      const last = snapshots[snapshots.length - 1];
+      const latest = releases[0];
+
+      if (last) {
+        document.getElementById("cards").innerHTML = [
+          card("Stars", fmt.format(last.stars || 0)),
+          card("Forks", fmt.format(last.forks || 0)),
+          card("Downloads", fmt.format(last.downloads || 0)),
+          card("Issues / PRs", fmt.format(last.open_issues || 0)),
+          card("Watchers", fmt.format(last.watchers || 0)),
+          card("Latest release", latest ? latest.tag : "none"),
+        ].join("");
+      } else {
+        document.getElementById("cards").innerHTML =
+          card("Stars", "0") + card("Forks", "0") + card("Downloads", "0");
+      }
+
+      const labels = snapshots.map((s) => s.date);
+      const downloads = snapshots.map((s) => s.downloads || 0);
+      const stars = snapshots.map((s) => s.stars || 0);
+      const forks = snapshots.map((s) => s.forks || 0);
+
+      const lineOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { display: true, labels: { boxWidth: 12 } } },
+        scales: {
+          x: { grid: { color: grid }, ticks: { maxRotation: 0, autoSkip: true } },
+          y: { beginAtZero: true, grid: { color: grid } },
+        },
+      };
+
+      new Chart(document.getElementById("downloadsChart"), {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: "downloads",
+            data: downloads,
+            borderColor: lime,
+            backgroundColor: "rgba(163,230,53,.12)",
+            fill: true,
+            tension: .25,
+            pointRadius: 2,
+          }],
+        },
+        options: lineOptions,
+      });
+
+      new Chart(document.getElementById("starsChart"), {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            { label: "stars", data: stars, borderColor: lime, backgroundColor: lime,
+              tension: .25, pointRadius: 2 },
+            { label: "forks", data: forks, borderColor: orange, backgroundColor: orange,
+              tension: .25, pointRadius: 2 },
+          ],
+        },
+        options: lineOptions,
+      });
+
+      const activity = data.commit_activity || [];
+      new Chart(document.getElementById("commitsChart"), {
+        type: "bar",
+        data: {
+          labels: activity.map((w) => new Date(w.week * 1000).toISOString().slice(0, 10)),
+          datasets: [{
+            label: "commits",
+            data: activity.map((w) => w.total || 0),
+            backgroundColor: blue,
+            borderRadius: 3,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true } },
+            y: { beginAtZero: true, grid: { color: grid }, ticks: { precision: 0 } },
+          },
+        },
+      });
+
+      const rows = releases.map((r) => {
+        const pre = r.prerelease ? ' <span class="pre">pre</span>' : "";
+        return `<tr>
+          <td><a href="https://github.com/mrtaxi/wattmeter/releases/tag/${encodeURIComponent(r.tag)}"><code>${r.tag}</code></a></td>
+          <td>${(r.published_at || "").slice(0, 10)}</td>
+          <td class="num">${fmt.format(r.downloads || 0)}</td>
+          <td>${pre}</td>
+        </tr>`;
+      });
+      document.getElementById("releaseRows").innerHTML =
+        rows.length ? rows.join("") : '<tr><td colspan="4" class="muted">No releases yet.</td></tr>';
+
+      setText("updated", data.generated_at ? `Updated ${data.generated_at}` : "");
+    })
+    .catch((error) => {
+      document.getElementById("updated").textContent =
+        `Could not load stats.json: ${error.message}`;
+      document.getElementById("releaseRows").innerHTML =
+        '<tr><td colspan="4" class="muted">Statistics are not available yet.</td></tr>';
+    });
+})();
+</script>
+</body>
+</html>

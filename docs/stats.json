@@ -1,0 +1,259 @@
+{
+  "repository": "mrtaxi/wattmeter",
+  "generated_at": "2026-11-29T20:20:00+00:00",
+  "snapshots": [
+    {
+      "date": "2026-11-29",
+      "stars": 0,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 0,
+      "downloads": 3,
+      "release_downloads": {
+        "v0.2-beta1": 1,
+        "v0.1-beta1": 2
+      },
+      "commits_week": 9
+    }
+  ],
+  "commit_activity": [
+    {
+      "week": 1765065600,
+      "total": 0
+    },
+    {
+      "week": 1765670400,
+      "total": 0
+    },
+    {
+      "week": 1766275200,
+      "total": 0
+    },
+    {
+      "week": 1766880000,
+      "total": 0
+    },
+    {
+      "week": 1767484800,
+      "total": 0
+    },
+    {
+      "week": 1768089600,
+      "total": 0
+    },
+    {
+      "week": 1768694400,
+      "total": 0
+    },
+    {
+      "week": 1769299200,
+      "total": 0
+    },
+    {
+      "week": 1769904000,
+      "total": 0
+    },
+    {
+      "week": 1770508800,
+      "total": 0
+    },
+    {
+      "week": 1771113600,
+      "total": 0
+    },
+    {
+      "week": 1771718400,
+      "total": 0
+    },
+    {
+      "week": 1772323200,
+      "total": 0
+    },
+    {
+      "week": 1772928000,
+      "total": 0
+    },
+    {
+      "week": 1773529200,
+      "total": 0
+    },
+    {
+      "week": 1774134000,
+      "total": 0
+    },
+    {
+      "week": 1774738800,
+      "total": 0
+    },
+    {
+      "week": 1775343600,
+      "total": 0
+    },
+    {
+      "week": 1775948400,
+      "total": 0
+    },
+    {
+      "week": 1776553200,
+      "total": 0
+    },
+    {
+      "week": 1777158000,
+      "total": 0
+    },
+    {
+      "week": 1777762800,
+      "total": 0
+    },
+    {
+      "week": 1778367600,
+      "total": 0
+    },
+    {
+      "week": 1778972400,
+      "total": 0
+    },
+    {
+      "week": 1779577200,
+      "total": 0
+    },
+    {
+      "week": 1780182000,
+      "total": 0
+    },
+    {
+      "week": 1780786800,
+      "total": 0
+    },
+    {
+      "week": 1781391600,
+      "total": 0
+    },
+    {
+      "week": 1781996400,
+      "total": 0
+    },
+    {
+      "week": 1782601200,
+      "total": 0
+    },
+    {
+      "week": 1783206000,
+      "total": 0
+    },
+    {
+      "week": 1783810800,
+      "total": 0
+    },
+    {
+      "week": 1784415600,
+      "total": 0
+    },
+    {
+      "week": 1785020400,
+      "total": 0
+    },
+    {
+      "week": 1785625200,
+      "total": 0
+    },
+    {
+      "week": 1786230000,
+      "total": 0
+    },
+    {
+      "week": 1786834800,
+      "total": 0
+    },
+    {
+      "week": 1787439600,
+      "total": 0
+    },
+    {
+      "week": 1788044400,
+      "total": 0
+    },
+    {
+      "week": 1788649200,
+      "total": 0
+    },
+    {
+      "week": 1789254000,
+      "total": 0
+    },
+    {
+      "week": 1789858800,
+      "total": 0
+    },
+    {
+      "week": 1790463600,
+      "total": 0
+    },
+    {
+      "week": 1791068400,
+      "total": 0
+    },
+    {
+      "week": 1791673200,
+      "total": 0
+    },
+    {
+      "week": 1792278000,
+      "total": 0
+    },
+    {
+      "week": 1792882800,
+      "total": 0
+    },
+    {
+      "week": 1793487600,
+      "total": 0
+    },
+    {
+      "week": 1794096000,
+      "total": 0
+    },
+    {
+      "week": 1794700800,
+      "total": 0
+    },
+    {
+      "week": 1795305600,
+      "total": 0
+    },
+    {
+      "week": 1795910400,
+      "total": 9
+    }
+  ],
+  "releases": [
+    {
+      "tag": "v0.2-beta1",
+      "name": "Wattmeter 0.2 beta 1",
+      "published_at": "2026-11-29T19:36:38Z",
+      "prerelease": true,
+      "downloads": 1,
+      "assets": [
+        {
+          "name": "wattmeter-0.2.apk",
+          "downloads": 1,
+          "size": 103827
+        }
+      ]
+    },
+    {
+      "tag": "v0.1-beta1",
+      "name": "Wattmeter 0.1 beta 1",
+      "published_at": "2026-11-29T19:15:47Z",
+      "prerelease": true,
+      "downloads": 2,
+      "assets": [
+        {
+          "name": "wattmeter-0.1.apk",
+          "downloads": 2,
+          "size": 99731
+        }
+      ]
+    }
+  ]
+}

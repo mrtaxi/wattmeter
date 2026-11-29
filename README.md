@@ -1,5 +1,14 @@
 # Wattmeter
 
+[![Stars](docs/badges/stars.svg)](https://github.com/mrtaxi/wattmeter/stargazers)
+[![Forks](docs/badges/forks.svg)](https://github.com/mrtaxi/wattmeter/forks)
+[![Downloads](docs/badges/downloads.svg)](https://github.com/mrtaxi/wattmeter/releases)
+[![Open issues](docs/badges/issues.svg)](https://github.com/mrtaxi/wattmeter/issues)
+[![Latest release](docs/badges/release.svg)](https://github.com/mrtaxi/wattmeter/releases)
+
+[Stats dashboard](https://mrtaxi.github.io/wattmeter/) ·
+[weekly table](docs/STATS.md)
+
 An Android battery monitor that shows the **real** charge and discharge power
 on devices where the stock `CURRENT_NOW` value lies.
 
