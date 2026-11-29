@@ -167,4 +167,15 @@
     <string name="diagnostics_hint">Attach this file to a device-support issue. It contains the model, build, battery values and settings; no serial numbers; session data is limited to a summary and outlier rows.</string>
     <string name="history_no_root">Health history requires root. SOH, full-charge capacity, qmax and cycle count come from the vendor battery driver.</string>
     <string name="history_waiting_root">No vendor samples yet. The app reads them while charging; make sure root access is granted.</string>
+    <string name="label_remaining">remaining</string>
+    <string name="value_remaining">%1$d mAh · ≈%2$.1f Wh</string>
+    <string name="proto_vooc">VOOC</string>
+    <string name="proto_supervooc">SUPERVOOC</string>
+    <string name="proto_pps">PD PPS</string>
+    <string name="proto_pd">USB PD</string>
+    <string name="proto_qc">Quick Charge</string>
+    <string name="proto_ufcs">UFCS</string>
+    <string name="proto_usb">USB</string>
+    <string name="proto_fast">fast charge</string>
+    <string name="proto_bus">%1$s · bus %2$.1f V</string>
 </resources>

@@ -62,7 +62,7 @@ public class MonitorService extends Service {
                     final RootReader.Vendor v = RootReader.read();
                     if (v.ok && v.qmax1 > 0 && v.qmax2 > 0) {
                         CellsStore.save(MonitorService.this, v.qmax1, v.qmax2,
-                                v.cell1Mv, v.cell2Mv,
+                                v.displayCell1Mv(), v.displayCell2Mv(),
                                 System.currentTimeMillis() - Math.max(0, v.ageSec) * 1000);
                     }
                     CellsHistory.record(MonitorService.this, v);

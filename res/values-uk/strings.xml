@@ -160,4 +160,15 @@
     <string name="diagnostics_hint">Додайте цей файл до issue про підтримку пристрою. У ньому модель, збірка, значення батареї та налаштування; без серійників; дані сесій — лише підсумок і рядки-викиди.</string>
     <string name="history_no_root">Історія здоров&#8217;я потребує root. SOH, реальна ємність, qmax і цикли беруться з вендорного драйвера батареї.</string>
     <string name="history_waiting_root">Вендорних замірів поки немає. Застосунок читає їх під час заряджання; перевірте, що root-доступ надано.</string>
+    <string name="label_remaining">залишок</string>
+    <string name="value_remaining">%1$d мА·ч · ≈%2$.1f Вт·ч</string>
+    <string name="proto_vooc">VOOC</string>
+    <string name="proto_supervooc">SUPERVOOC</string>
+    <string name="proto_pps">PD PPS</string>
+    <string name="proto_pd">USB PD</string>
+    <string name="proto_qc">Quick Charge</string>
+    <string name="proto_ufcs">UFCS</string>
+    <string name="proto_usb">USB</string>
+    <string name="proto_fast">швидка зарядка</string>
+    <string name="proto_bus">%1$s · шина %2$.1f В</string>
 </resources>

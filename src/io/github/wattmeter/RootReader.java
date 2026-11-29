@@ -33,9 +33,25 @@ final class RootReader {
         int qmax2 = -1;
         int cell1Mv = -1;
         int cell2Mv = -1;
+        int bccCurrentMa = -1;
+        int bccTempTenths = -1;
+        int bccCell1Mv = -1;
+        int bccCell2Mv = -1;
+        int rmMah = -1;
+        int chargeType = -1;
+        String logHead;
+        String logContent;
         long ageSec = -1;
         double uptimeSec = -1;
         String error;
+
+        int displayCell1Mv() {
+            return bccCell1Mv > 0 ? bccCell1Mv : cell1Mv;
+        }
+
+        int displayCell2Mv() {
+            return bccCell2Mv > 0 ? bccCell2Mv : cell2Mv;
+        }
     }
 
     private RootReader() {
@@ -55,6 +71,10 @@ final class RootReader {
                 + " | grep -m1 'Charger voltage' | tr -dc '0-9');"
                 + "echo cells=$(dmesg 2>/dev/null"
                 + " | grep 'bq28z610_get_battery_bcc_parameters :' | tail -1);"
+                + "echo bcc=$(cat " + OP + "/battery/bcc_parms 2>/dev/null);"
+                + "echo rm=$(cat " + OP + "/battery/battery_rm 2>/dev/null);"
+                + "echo log_head=$(cat " + OP + "/battery/battery_log_head 2>/dev/null);"
+                + "echo log_content=$(cat " + OP + "/battery/battery_log_content 2>/dev/null);"
                 + "echo uptime=$(cut -d' ' -f1 /proc/uptime 2>/dev/null);";
 
         List<String> out;
@@ -86,9 +106,14 @@ final class RootReader {
                 case "charger": v.chargerMv = n; break;
                 case "uptime": v.uptimeSec = parseDouble(val); break;
                 case "cells": parseCells(v, val); break;
+                case "bcc": parseBcc(v, val); break;
+                case "rm": v.rmMah = n; break;
+                case "log_head": v.logHead = val; break;
+                case "log_content": v.logContent = val; break;
                 default: break;
             }
         }
+        parseBatteryLog(v);
         v.ok = v.soh > 0 || v.fcc > 0;
         if (!v.ok) v.error = "no vendor values";
         return v;
@@ -198,6 +223,30 @@ final class RootReader {
             return Double.parseDouble(s.trim());
         } catch (NumberFormatException e) {
             return -1;
+        }
+    }
+
+    private static void parseBcc(Vendor v, String raw) {
+        String[] f = raw.split(",", -1);
+        if (f.length < 19) return;
+        int c1 = parseInt(f[6].trim());
+        int c2 = parseInt(f[11].trim());
+        int current = parseInt(f[8].trim());
+        int temp = parseInt(f[7].trim());
+        if (c1 >= 2200 && c1 <= 4800) v.bccCell1Mv = c1;
+        if (c2 >= 2200 && c2 <= 4800) v.bccCell2Mv = c2;
+        if (Math.abs(current) <= 30000) v.bccCurrentMa = current;
+        if (temp >= -400 && temp <= 1000) v.bccTempTenths = temp;
+    }
+
+    private static void parseBatteryLog(Vendor v) {
+        if (v.logHead == null || v.logContent == null) return;
+        String[] head = v.logHead.split(",", -1);
+        String[] values = v.logContent.split(",", -1);
+        for (int i = 0; i < head.length && i < values.length; i++) {
+            if (!"charge_type".equals(head[i].trim())) continue;
+            v.chargeType = parseInt(values[i].trim());
+            return;
         }
     }
 

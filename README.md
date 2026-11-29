@@ -56,6 +56,11 @@ your phone added.
   and the last meaningful run restored from session files;
 - battery health: SOH, full-charge capacity, per-cell qmax, cell balance and
   cycle count (root required for vendor values);
+- remaining charge in mAh and an approximate Wh figure from the vendor
+  gauge (requires root); the public charge counter is shown in diagnostics
+  only, because its scale varies between devices;
+- charge protocol (USB, PD, PPS, Quick Charge, VOOC, SUPERVOOC, UFCS) from
+  the vendor battery log, without treating `voocchg_ing` as proof of VOOC;
 - pack voltage for 2S batteries (`cell × 2 = pack`);
 - CSV session recording with configurable retention (30 days by default),
   manual cleanup and a share action;

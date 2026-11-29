@@ -69,10 +69,9 @@ final class Notify {
         if (vendor != null && vendor.ok) {
             big.append('\n').append(c.getString(R.string.notif_soh,
                     vendor.soh, vendor.fcc, vendor.design, vendor.cycles));
-            if (vendor.vooc == 1 || vendor.fastType > 0) {
-                big.append('\n').append(vendor.busMv > 0
-                        ? c.getString(R.string.notif_vooc_bus, vendor.busMv / 1000.0)
-                        : c.getString(R.string.notif_vooc));
+            String protocol = ChargeProtocol.text(c, vendor);
+            if (protocol != null) {
+                big.append('\n').append(protocol);
             }
         }
 

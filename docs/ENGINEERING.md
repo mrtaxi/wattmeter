@@ -53,10 +53,11 @@ Keep this file updated after every milestone.
 | 32 | Weekly repository stats, self-hosted badges, Pages dashboard | done, verified on GitHub |
 | 33 | Unit-latch fix, 300 W plausibility filter, richer diagnostics | done, verified on device |
 | 34 | History empty state distinguishes no-root from no-samples | done, verified by code review |
-| Field test | 24 h run of build 0.3.1 on the device | restarted 2026-11-29 22:41 |
+| 35 | BCC/`battery_rm`, remaining mAh/Wh, honest charge protocol | done, verified on device |
+| Field test | 24 h run of build 0.4 on the device | restarted 2026-11-29 23:45 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.3.1.apk`, 102 KB, signed V3, package
+APK: `build/wattmeter-0.4.apk`, 107 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -950,6 +951,29 @@ Read-only check on the Ace 2 Pro for the metrics proposed in the ACol review:
   `fast_charge=1`. `voocchg_ing` alone is not proof of VOOC; the current UI
   would label this charger "VOOC", which is misleading.
 
+## Stage 35 implementation (gauge metrics and protocol)
+
+- `RootReader` now reads `battery/bcc_parms` (19 fields; cell 1 at 6, cell 2
+  at 11, current at 8, temperature at 7), `battery/battery_rm` and
+  `battery_log_head/content` for `charge_type`. `Vendor` exposes bcc current,
+  temperature, cell voltages, `rmMah` and `chargeType`; `displayCell*()`
+  prefers the fresh bcc values and falls back to the dmesg cell sample.
+- The Now tab shows remaining charge from `battery_rm` (root only), plus an
+  approximate Wh figure using the cell voltage. The public charge counter is
+  kept in diagnostics but not displayed: its scale varies (the OnePlus 7
+  reported ~1016 mAh at 80 %).
+- `ChargeProtocol` maps `charge_type` 1–15 to USB, USB PD, PD PPS, Quick
+  Charge, VOOC, SUPERVOOC and UFCS; `voocchg_ing` is no longer treated as
+  proof of VOOC. A generic "fast charge" label is used when only that flag is
+  available.
+- Diagnostics adds bcc current/temperature/cells, `rm_mah`, `charge_type`
+  and `battery.remaining_mah`.
+- Verified: unplugged `rm_mah=3130` equals `charge_counter/1000` on the Ace 2 Pro; bcc cells
+  4065/4064 mV, current 584; `charge_type=0`. The charging probe had
+  `charge_type=5`, `fast_chg_type=6` and `voocchg_ing=1`; the UI now shows
+  USB instead of a false VOOC.
+- Version 0.4 (versionCode 5).
+
 ## Field test (24 h, starts 2026-11-29)
 
 Development paused for a day-long run of the current build (0.1, stage 13).
@@ -1205,24 +1229,14 @@ Open items, in rough order:
 
 From the ACol-Battery review (ideas only; no code copied):
 
-- **Gauge metrics from `bcc_parms` and `battery_rm`.** Parse the 19-field
-  `battery/bcc_parms` in `RootReader` (cell voltages at 6/11, current at 8,
-  temperature at 7/10). Read `battery_rm` as the remaining-capacity source
-  with `CHARGE_COUNTER` / `charge_now` fallbacks, show remaining mAh/Wh and
-  record the source in diagnostics. Read-only; no change to the power engine.
-- **USB input and charge protocol.** Show `usb/voltage_now`, the effective
-  target input current (`WIRED_ICL`/`WIRED_FCC`, `VOOC_CURR`, `PPS_CURR`,
-  `UFCS_CURR`) and map `battery_log_content.charge_type` (SDP, DCP, CDP, ACA,
-  Type-C, PD, PD DRP, PPS, PD SDP, Apple, QC2, QC3, VOOC, SUPERVOOC, UFCS).
-  Do not infer VOOC from `voocchg_ing` alone: it is 1 on a USB-DCP/Type-C
-  charger too. Read-only.
 - **Public cycle count.** Use `BatteryManager.EXTRA_CYCLE_COUNT` where Android
-  provides it (14+) before falling back to the root `cycle_count` node.
-- **SOH/FCC compensation probe.** Read
-  `/proc/oplus-votable/GAUGE_TERM_VOLTAGE/status` and the device-tree
-  `deep_spec,term_coeff` table, reverse the driver integer offsets for SOH and
-  FCC, and show both raw and vendor values in diagnostics. Do not store the
-  battery serial. Verify on the Ace 2 Pro before changing the UI.
+  provides it (14+) before falling back to the root `cycle_count` node. The
+  public value is the gauge count (5 here), not the OPLUS equivalent (1174),
+  so label them separately.
+- **SOH/FCC compensation probe.** Blocked on the Ace 2 Pro:
+  `/proc/oplus-votable/GAUGE_TERM_VOLTAGE/status`, the device-tree
+  `deep_spec,term_coeff` table and `battery_type` are missing. Revisit on a
+  device that exposes them; do not store the battery serial.
 - **Session energy and rate.** Add Wh per charge/discharge run, average power,
   `%/h` and remaining/screen-on time estimates; overlaps the ETA and history
   items above.

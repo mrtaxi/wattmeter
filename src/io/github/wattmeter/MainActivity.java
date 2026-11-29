@@ -773,6 +773,15 @@ public class MainActivity extends Activity {
                 ? getString(R.string.value_volts_pair, cellVolts, volts)
                 : getString(R.string.value_volts, volts));
         row(sb, R.string.label_current, getString(R.string.value_amps, amps));
+        // Without root the public charge counter can be scaled differently
+        // (OnePlus 7 reports ~1016 mAh at 80 %), so only bcc's battery_rm is
+        // trusted for the remaining-charge row.
+        int rmMah = (vendor != null && vendor.rmMah > 0) ? vendor.rmMah : -1;
+        if (rmMah > 0 && last.voltageMv > 0) {
+            double wh = rmMah * (last.voltageMv / 1000.0) / 1000.0;
+            row(sb, R.string.label_remaining,
+                    getString(R.string.value_remaining, rmMah, wh));
+        }
         row(sb, R.string.label_temp, getString(R.string.value_celsius, last.tempTenths / 10.0));
 
         if (engine.isCalibrated()) {
@@ -789,11 +798,9 @@ public class MainActivity extends Activity {
         }
 
         if (vendor != null && vendor.ok) {
-            if (vendor.vooc == 1 || vendor.fastType > 0) {
-                sb.append(vendor.busMv > 0
-                        ? getString(R.string.notif_vooc_bus, vendor.busMv / 1000.0)
-                        : getString(R.string.notif_vooc));
-                sb.append('\n');
+            String protocol = ChargeProtocol.text(this, vendor);
+            if (protocol != null) {
+                sb.append(protocol).append('\n');
             }
         } else if (Prefs.rootEnabled(this)) {
             row(sb, R.string.label_root, vendor == null
@@ -834,8 +841,8 @@ public class MainActivity extends Activity {
         if (hasVendor && vendor.qmax1 > 0 && vendor.qmax2 > 0) {
             q1 = vendor.qmax1;
             q2 = vendor.qmax2;
-            c1 = vendor.cell1Mv;
-            c2 = vendor.cell2Mv;
+            c1 = vendor.displayCell1Mv();
+            c2 = vendor.displayCell2Mv();
             sampleMs = System.currentTimeMillis() - Math.max(0, vendor.ageSec) * 1000;
         } else {
             CellsStore.Data saved = CellsStore.load(this);
@@ -1409,7 +1416,7 @@ public class MainActivity extends Activity {
                 final RootReader.Vendor v = RootReader.read();
                 if (v.ok && v.qmax1 > 0 && v.qmax2 > 0) {
                     CellsStore.save(MainActivity.this, v.qmax1, v.qmax2,
-                            v.cell1Mv, v.cell2Mv,
+                            v.displayCell1Mv(), v.displayCell2Mv(),
                             System.currentTimeMillis() - Math.max(0, v.ageSec) * 1000);
                 }
                 CellsHistory.record(MainActivity.this, v);

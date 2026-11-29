@@ -72,6 +72,8 @@ final class Diagnostics {
                     bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW));
             append(sb, "battery.capacity",
                     bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY));
+            int counter = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
+            if (counter > 0) append(sb, "battery.remaining_mah", counter / 1000);
         }
 
         boolean root = RootReader.canRoot();
@@ -94,6 +96,12 @@ final class Diagnostics {
             append(sb, "qmax2", v.qmax2);
             append(sb, "cell1_mv", v.cell1Mv);
             append(sb, "cell2_mv", v.cell2Mv);
+            append(sb, "bcc_current_ma", v.bccCurrentMa);
+            append(sb, "bcc_cell1_mv", v.bccCell1Mv);
+            append(sb, "bcc_cell2_mv", v.bccCell2Mv);
+            sb.append("bcc_temp_c=").append(v.bccTempTenths / 10.0).append('\n');
+            append(sb, "rm_mah", v.rmMah);
+            append(sb, "charge_type", v.chargeType);
             append(sb, "sample_age_s", v.ageSec);
             if (v.error != null) sb.append("error=").append(v.error).append('\n');
 
