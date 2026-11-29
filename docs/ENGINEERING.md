@@ -1169,6 +1169,11 @@ Open items, in rough order:
   calibration and load them into a new `PowerEngine` on service start, so
   mA-only devices do not under-report during the first 60–180 s after a
   restart. Needs a reset when the device or ROM changes. Not implemented.
+- **Root toggle as a button.** The root switch is currently a CheckBox above
+  its hint, unlike the full-width buttons (Export diagnostics, Clear now,
+  Allow OPLUS autostart). Replace it with a button/row whose label shows the
+  current state (`root: on` / `root: off`) and toggles `Prefs.rootEnabled`,
+  keeping the hint and the same behaviour. UI-only; not implemented.
 
 Removed from the backlog:
 
