@@ -51,6 +51,7 @@ Keep this file updated after every milestone.
 | 30 | In-app copyright and repository link | done, verified on device |
 | 31 | Diagnostics export for device support | done, verified on device |
 | Field test | 24 h run of build 0.2 on the device | restarted 2026-11-29 20:34 |
+| F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.2.apk`, 103 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
@@ -974,6 +975,69 @@ Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.1-beta1>.
   Play-distributed apps and needs a declaration. For GitHub releases it is
   fine; mention this in the README.- This file is the sanitized engineering log; it documents the measurements
   that justify the calibration model without local paths or credentials.
+
+## F-Droid (planned, not submitted)
+
+Decision 2026-11-29: do not submit yet. The main blocker is F-Droid's
+quality-control rule that an app must have been actively developed for at
+least 3 months (or have proven users, or an author who maintains other apps
+on F-Droid). The project started 2026-11-28, so the earliest realistic
+submission is late February 2027, together with a stable 1.0 release.
+
+Already compliant:
+
+- GPL-3.0-only, public source, README and LICENSE;
+- no proprietary libraries, ads, tracking, Firebase or GMS;
+- no `INTERNET` permission; all data stays on the device;
+- root is optional and the app is fully usable without it;
+- unique package `io.github.wattmeter`;
+- own icon, screenshots and descriptions.
+
+Before submitting:
+
+1. **Build compatibility.** Add a `SKIP_SIGN=1` mode that produces an
+   unsigned APK for F-Droid to sign. Use `aapt2`, `d8` and `apksigner` from
+   `$ANDROID_HOME/build-tools/<version>` instead of the local Termux
+   `r8.jar`; the Android SDK prebuilt tools are allowed. The fdroiddata
+   recipe can run `bash build.sh` with `output: build/wattmeter-<ver>.apk`.
+   No keystore or `KS_PASS` in the F-Droid build.
+2. **Signing.** By default F-Droid signs with its own key, so users of the
+   GitHub APK must uninstall before switching. To keep our signature we need
+   a reproducible build: deterministic ZIP entries/timestamps, a reference
+   APK, and `Binaries` + `AllowedAPKSigningKeys` in the metadata. A Java-only
+   app is a good candidate, but this is extra work.
+3. **Stable tag and version.** The current `v0.2-beta1` is a prerelease.
+   Create a stable `v1.0` tag at a commit whose `versionName` matches, and
+   let F-Droid autoupdate follow tags. Betas should stay on GitHub for now.
+4. **Fastlane metadata** in the repo:
+   - `fastlane/metadata/android/en-US/short_description.txt` (<80 chars);
+   - `full_description.txt`;
+   - `images/icon.png`;
+   - `images/phoneScreenshots/1.png`, `2.png`;
+   - `changelogs/<versionCode>.txt` (max 500 chars).
+   Russian and Ukrainian descriptions can be added as `ru` and `uk`.
+5. **fdroiddata metadata.** A GitLab account, a fork of `fdroiddata`, and
+   `metadata/io.github.wattmeter.yml` with `License: GPL-3.0-only`,
+   `Categories`, `SourceCode`, `IssueTracker`, `RepoType: git`, `Repo`,
+   `Builds` (`versionName`, `versionCode`, `commit`, `subdir`, `build`,
+   `output`), `AutoUpdateMode`, `UpdateCheckMode: Tags`, `CurrentVersion` and
+   `CurrentVersionCode`. Open a merge request with the `New App` label and
+   respond to the review.
+6. **Review questions to expect:** the `io.github.*` package ID (policy
+   prefers a domain owned by the author), optional `su` usage, and
+   `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`. None is an anti-feature by
+   itself, but the metadata and README should explain them.
+
+After a merge, the build cycle and signing usually take 24–48 hours; the
+review itself can take weeks.
+
+Alternatives while waiting:
+
+- **IzzyOnDroid** — a third-party F-Droid-compatible repository with its own
+  rules; usually faster for apps distributed through GitHub Releases.
+- **Self-hosted fdroidserver repository** — full control and our own signing
+  key; users add the repository URL.
+- **GitHub Releases** remain the primary channel.
 
 ## Localization
 
