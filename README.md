@@ -163,9 +163,10 @@ are documented in [docs/ENGINEERING.md](docs/ENGINEERING.md).
 
 ## Device support
 
-Only the device above is verified. If you want your phone added, open an issue
-with the data below. Do **not** paste a full `logcat` or a full `dumpsys`;
-they can contain identifiers.
+Only the device above is verified. If you want your phone added, open a
+[Device support issue](https://github.com/mrtaxi/wattmeter/issues/new?template=device-support.yml)
+and attach the diagnostics file. Do **not** paste a full `logcat` or a full
+`dumpsys`; they can contain identifiers.
 
 **Required**
 

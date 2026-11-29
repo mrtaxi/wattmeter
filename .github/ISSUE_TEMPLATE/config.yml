@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Device support instructions
+    url: https://github.com/mrtaxi/wattmeter#device-support
+    about: What to collect and what not to send

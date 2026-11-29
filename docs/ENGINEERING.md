@@ -844,6 +844,9 @@ Verified on device: the footer renders and the link launches the browser.
   package version instead of a hardcoded string.
 - Verified: the chooser opens, the file is ~1.5 KB, `app.version=0.2 (2)`,
   vendor values are present and no identifiers were found.
+- GitHub issue form `.github/ISSUE_TEMPLATE/device-support.yml` collects the
+  model, Android/ROM, root status, symptoms and privacy confirmations; the
+  README links to it.
 
 
 ---

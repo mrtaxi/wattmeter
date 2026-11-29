@@ -1,0 +1,100 @@
+name: Device support request
+description: Ask to add support for another phone or fix vendor-specific values.
+title: "[Device] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping test Wattmeter on another device.
+
+        **First run Settings → Export diagnostics in the app** and attach the
+        generated `.txt` file. It contains the model, build, battery/vendor
+        values and settings, but no serial numbers or session contents.
+
+        Also attach one charge and one discharge CSV from the app, plus
+        screenshots if useful. Do **not** attach a full `logcat` or a full
+        `dumpsys`.
+
+  - type: input
+    id: device
+    attributes:
+      label: Device model and region/SKU
+      placeholder: "e.g. OnePlus Ace 2 Pro PJA110, CN"
+    validations:
+      required: true
+
+  - type: input
+    id: android
+    attributes:
+      label: Android version and ROM build
+      placeholder: "e.g. Android 14, ColorOS 14, PJA110_14.0.0.301(CN01)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: root
+    attributes:
+      label: Root status
+      options:
+        - No root
+        - Magisk
+        - KernelSU
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: root_enabled
+    attributes:
+      label: Root enabled in Wattmeter settings?
+      options:
+        - "Yes"
+        - "No"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What should be supported or fixed?
+      description: Wrong power, wrong units, missing health data, crashes, etc.
+      placeholder: Describe the problem and what you expected.
+    validations:
+      required: true
+
+  - type: textarea
+    id: stock
+    attributes:
+      label: Stock battery screen vs Wattmeter
+      description: What do the vendor battery screen and other apps show at the same moment?
+      placeholder: "Stock: 45 W; Wattmeter: 22 W; charger: 100 W SuperVOOC"
+    validations:
+      required: true
+
+  - type: input
+    id: charger
+    attributes:
+      label: Charger, cable and pack
+      description: Model, wattage, cable, and whether the battery is 1S or 2S.
+      placeholder: "150 W SuperVOOC, original cable, 2S"
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Attachments
+      description: Drag the diagnostics .txt, one charge CSV and one discharge CSV here.
+      placeholder: "wattmeter-diagnostics-....txt, session-....csv"
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy and scope
+      options:
+        - label: I attached the diagnostics file from Settings → Export diagnostics.
+          required: true
+        - label: I removed serial numbers, IMEI/MEID, Android ID, MAC/IP, email, phone and location from anything I attach.
+          required: true
+        - label: I did not attach a full logcat or a full dumpsys.
+          required: true
+        - label: I read the root limitations in the README and understand which values require root.
+          required: true
