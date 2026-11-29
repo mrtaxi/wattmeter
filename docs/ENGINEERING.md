@@ -60,7 +60,8 @@ APK: `build/wattmeter-0.1.apk`, 98 KB, signed V3, package
 
 | | |
 |---|---|
-| ROM | OPLUS/ColorOS derivative, Android 14 (API 34) |
+| Device | OnePlus Ace 2 Pro (12/24 GB RAM) |
+| ROM | ColorOS 14 / Android 14 (API 34) |
 | Platform | `kalama` (Snapdragon 8 Gen 2), props spoofed as Pixel |
 | Battery | 5000 mAh design, FCC 4302 mAh, SOH 91 %, 1171 cycles |
 | Charger | 150 W SuperVOOC-class, proprietary handshake |

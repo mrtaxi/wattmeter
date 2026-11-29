@@ -12,6 +12,19 @@ The app was built and tested on a ColorOS/Android 14 device with a 2S battery
 pack (two cells, bq28z610 gauge). It targets Android 10+ and works without
 root; root only unlocks vendor health data.
 
+> **Personal project.** Wattmeter was written for my own phone and published
+> as-is. It is not a universal battery calibration tool: vendor behaviour
+> varies, and only the device below has been tested.
+
+## Tested on
+
+- **OnePlus Ace 2 Pro** (12/24 GB RAM), Android 14 (ColorOS 14),
+  Snapdragon 8 Gen 2, 5000 mAh 2S pack, 150 W SuperVOOC charger.
+- The current-unit heuristic was also checked on a OnePlus 7.
+
+Other devices are untested. See [Device support](#device-support) if you want
+your phone added.
+
 ## Screenshots
 
 | Now | Charts |
@@ -37,6 +50,24 @@ root; root only unlocks vendor health data.
   restore and start-on-charger;
 - English, Russian and Ukrainian UI; Android 13+ per-app language picker;
 - no `INTERNET` permission: all data stays on the device.
+
+### Root: what works without it
+
+Without root the app uses the public `BatteryManager` API. Live power,
+voltage, current, temperature, charge level, both charts, CSV sessions,
+notifications, the watchdog, boot/charger autostart, retention and language
+selection all work.
+
+Root is needed only for vendor data:
+
+- SOH (vendor estimate) and real full-charge capacity;
+- cycle count from the gauge;
+- per-cell qmax, cell voltages and balance;
+- bus/charger voltage and VOOC/SuperVOOC state;
+- the cell measurement history.
+
+Without root the Health and Cells cards are hidden (cell values saved during
+an earlier root session may still be shown). Nothing else is disabled.
 
 ## Requirements
 
@@ -125,6 +156,57 @@ are documented in [docs/ENGINEERING.md](docs/ENGINEERING.md).
   watchdog, battery-optimisation exemption and vendor autostart help but do
   not override a force-stop.
 - The health/cell cards need root and vendor-specific sysfs nodes.
+
+## Device support
+
+Only the device above is verified. If you want your phone added, open an issue
+with the data below. Do **not** paste a full `logcat` or a full `dumpsys`;
+they can contain identifiers.
+
+**Required**
+
+- exact model, region/SKU, Android version, ROM build number and root status;
+- `getprop` for `ro.product.manufacturer`, `ro.product.model`,
+  `ro.product.device`, `ro.build.version.release`, `ro.build.version.sdk`,
+  `ro.build.display.id` and `ro.build.fingerprint`;
+- battery sysfs: `current_now`, `voltage_now`, `charge_counter`,
+  `charge_full`, `charge_full_design`, `cycle_count`, `status`, `temp`,
+  `technology`, `health` from `/sys/class/power_supply/battery/`;
+- USB/charger: `voltage_now`, `current_now`, `online`, `voltage_max` from
+  `/sys/class/power_supply/usb/`;
+- OPLUS-specific values if present: `battery_soh`, `battery_fcc`,
+  `design_capacity`, `battery_cc`, `voocchg_ing` under
+  `/sys/class/oplus_chg/battery/`;
+- one charge and one discharge CSV session exported from the app;
+- a screenshot of the Now tab and what the stock battery screen shows;
+- charger model and wattage, cable, and whether the phone is 1S or 2S.
+
+Collecting the values (run in Termux; some files need root):
+
+```bash
+getprop ro.product.manufacturer; getprop ro.product.model
+getprop ro.product.device; getprop ro.build.version.release
+getprop ro.build.version.sdk; getprop ro.build.display.id
+getprop ro.build.fingerprint
+
+for f in current_now voltage_now charge_counter charge_full \
+         charge_full_design cycle_count status temp technology health; do
+    printf '%s=' "$f"
+    cat "/sys/class/power_supply/battery/$f" 2>/dev/null || echo n/a
+done
+```
+
+Do not `cat` the full `uevent` file blindly: some devices put a battery serial
+number there.
+
+**Privacy**
+
+Redact serial numbers, IMEI/MEID, Android ID, advertising ID, MAC/IP, email,
+phone number and location. Send only the files above; do not attach a full
+`dumpsys` or `logcat`.
+
+A sanitized "Export diagnostics" action in the app is being considered; until
+then the commands above are the manual route.
 
 ## License
 
