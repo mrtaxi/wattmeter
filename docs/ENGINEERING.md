@@ -927,9 +927,13 @@ java -cp tools/classes io.github.wattmeter.EngineTest ../run-9.csv
 
 ---
 
-## Publication (planned)
+## Publication (live)
 
-The project will be published as a GitHub repository.
+Public repository: <https://github.com/mrtaxi/wattmeter>
+
+First beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.1-beta1>
+(APK `wattmeter-0.1.apk`, 99,731 bytes, SHA-256
+`4f09820d0a37a5d9325c7cc28f6d2dcd34d1b7d2b9a3d6f43772b3a59630361b`).
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
