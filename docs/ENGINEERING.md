@@ -1000,49 +1000,40 @@ Implementation (done):
 
 ## Backlog
 
-- **Session storage growth — done in stage 26.** Default retention is 30 days
-  (presets 30/60/90/180, custom 1–365 days, or forever), plus a manual purge
-  that keeps only the current session. Measured ~1 MB/day at the current
-  write rate (one row per ~6 s), so 30 days is ~30 MB. No row-rate change was
-  made; discharge is still written densely.
-- **Which CSV the charts read — to discuss.** Today `SessionStore.latest()`
-  picks the newest file by modification time: the charge chart shows charging
-  rows from it, the discharge chart prefers the in-memory buffer and falls back
-  to the same file. Open question: should a chart read only the latest session,
-  or merge several (all charge sessions, all discharge rows, or a selected
-  session from a list)? Merging makes sessions comparable but mixes different
-  conditions (smart charging, cable, temperature) and hides which line is which.
-  Needs a decision before the history screen, because both features would share
-  the same reading layer.
-- **Chart composition: current session vs history — decision deferred.**
-  Key point: the current session is a time-axis chart; aggregation across
-  sessions is only meaningful as power-by-charge-level, because every session
-  has its own duration. Options:
-  A) two cards on the Charts tab — current session (time axis) plus history
-  P(SOC) with a period selector (all / 7 / 30 days);
-  B) two pairs (charge and discharge × current and history) — four charts,
-  needs scrolling and nested tabs;
-  C) a segmented "session / history" switch above one card.
-  History depends on session logging; without it the empty state must say so.
-  To be discussed after the field test.
-- **History screen (24 h / week)** (requested): a separate view, not a wider
-  session chart. Aggregate to 15-minute buckets, store energy per bucket in
-  its own file, draw bars of charged/discharged Wh, add a day/week toggle.
-  A 24 h window on the session chart would compress a 20-minute charge to one
-  pixel, so it needs aggregation rather than a stretched axis.
-- **Discharge chart source — done in stage 24.** The chart now rebuilds the
-  last meaningful run from 7 days of files, merges the live buffer and skips
-  runs shorter than 2 %. Open only the window length (7 days today) and
-  whether the charge chart should also fall back beyond 7 days.
-- Quick Settings tile.
-- **Light theme (requested, deferred).** The app is dark-only on purpose and
-  now forces `Theme.DeviceDefault`. A real light theme needs the hardcoded
-  colors in Java and drawables (`card_bg`, `pill_bg`, chart grids and labels,
-  status text) extracted into `values/colors.xml` plus `values-night/`, a
-  light card/text palette, light status-bar icons, and a check of all four
-  tabs, dialogs and the history table. Not started.
-- ETA to full based on the measured curve, not a linear extrapolation.
-- Optional rolling sparkline for the last 30–60 min, independent of sessions.
+Open items, in rough order:
+
+- **History screen (24 h / week).** A separate view, not a wider session
+  chart: aggregate to 15-minute buckets, store energy per bucket in its own
+  file, draw bars of charged/discharged Wh, add a day/week toggle. A 24 h
+  window on the session chart would compress a 20-minute charge to one pixel,
+  so it needs aggregation rather than a stretched axis.
+- **Chart composition: current session vs history.** The current session is a
+  time-axis chart; aggregation across sessions is only meaningful as
+  power-by-charge-level, because every session has its own duration. Options:
+  A) two cards on the Charts tab — current session plus history P(SOC) with a
+  period selector; B) four charts (charge/discharge × current/history), needs
+  scrolling; C) a "session / history" switch above one card. History depends
+  on session logging; the empty state must say so.
+- **Run window and chart sources.** Stage 24 reads the last meaningful run
+  from files within 7 days, merges the live buffer, and skips runs under 2 %.
+  Open: should the window follow the retention setting (30 days by default),
+  be selectable, and should the charge chart also fall back beyond 7 days?
+  `SessionStore.latest()` is only a fallback when no stored run exists.
+- **Light theme.** The app is dark-only and forces `Theme.DeviceDefault`. A
+  real light theme needs the hardcoded colors in Java and drawables
+  (`card_bg`, `pill_bg`, chart grids and labels, status text) extracted into
+  `values/colors.xml` + `values-night/`, a light palette, light status-bar
+  icons, and a check of all tabs, dialogs and the history table.
+- **ETA to full** based on the measured curve, not a linear extrapolation.
+- **Optional rolling sparkline** for the last 30–60 min, independent of
+  sessions.
+
+Removed from the backlog:
+
+- Session storage growth — implemented in stage 26 (30-day retention,
+  presets, manual purge).
+- Discharge chart source — implemented in stage 24 (last meaningful run).
+- Quick Settings tile — rejected; not planned.
 
 ---
 
