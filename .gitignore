@@ -1,0 +1,22 @@
+# Build output
+/build/
+/gen/
+/classes/
+/dex/
+*.apk
+
+# Local secrets — never commit
+*.jks
+*.keystore
+.env
+
+# Private working log and local test data
+/PROGRESS.md
+/retention-test/
+/shot-*.png
+/publish-*.png
+/icon/*.png
+*.log
+
+# Measurement dumps
+*.csv

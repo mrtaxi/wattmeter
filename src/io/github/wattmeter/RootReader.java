@@ -1,0 +1,204 @@
+package io.github.wattmeter;
+
+import android.content.Context;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Reads vendor-only values through one `su` call: state of health, real
+ * full-charge capacity, cycle count, VOOC state and bus voltage.
+ *
+ * Everything here is optional. If root is absent or denied, read() returns
+ * a Vendor with ok=false and the app silently falls back to the public API.
+ */
+final class RootReader {
+
+    static final String OP = "/sys/class/oplus_chg";
+    static final String PS = "/sys/class/power_supply";
+
+    static final class Vendor {
+        boolean ok;
+        int soh = -1;
+        int fcc = -1;
+        int design = -1;
+        int cycles = -1;
+        int vooc = -1;
+        int fastType = -1;
+        int busMv = -1;
+        int chargerMv = -1;
+        int qmax1 = -1;
+        int qmax2 = -1;
+        int cell1Mv = -1;
+        int cell2Mv = -1;
+        long ageSec = -1;
+        double uptimeSec = -1;
+        String error;
+    }
+
+    private RootReader() {
+    }
+
+    static Vendor read() {
+        Vendor v = new Vendor();
+        String script = ""
+                + "echo soh=$(cat " + OP + "/battery/battery_soh 2>/dev/null);"
+                + "echo fcc=$(cat " + OP + "/battery/battery_fcc 2>/dev/null);"
+                + "echo design=$(cat " + OP + "/battery/design_capacity 2>/dev/null);"
+                + "echo cycles=$(cat " + OP + "/battery/battery_cc 2>/dev/null);"
+                + "echo vooc=$(cat " + OP + "/battery/voocchg_ing 2>/dev/null);"
+                + "echo fast=$(cat " + OP + "/usb/fast_chg_type 2>/dev/null);"
+                + "echo bus=$(cat " + PS + "/usb/voltage_now 2>/dev/null);"
+                + "echo charger=$(/system/bin/dumpsys battery 2>/dev/null"
+                + " | grep -m1 'Charger voltage' | tr -dc '0-9');"
+                + "echo cells=$(dmesg 2>/dev/null"
+                + " | grep 'bq28z610_get_battery_bcc_parameters :' | tail -1);"
+                + "echo uptime=$(cut -d' ' -f1 /proc/uptime 2>/dev/null);";
+
+        List<String> out;
+        try {
+            out = exec(script);
+        } catch (Throwable t) {
+            v.error = String.valueOf(t);
+            return v;
+        }
+        if (out.isEmpty()) {
+            v.error = "no output from su";
+            return v;
+        }
+
+        for (String line : out) {
+            int eq = line.indexOf('=');
+            if (eq <= 0) continue;
+            String key = line.substring(0, eq).trim();
+            String val = line.substring(eq + 1).trim();
+            int n = parseInt(val);
+            switch (key) {
+                case "soh": v.soh = n; break;
+                case "fcc": v.fcc = n; break;
+                case "design": v.design = n; break;
+                case "cycles": v.cycles = n; break;
+                case "vooc": v.vooc = n; break;
+                case "fast": v.fastType = n; break;
+                case "bus": v.busMv = n / 1000; break;
+                case "charger": v.chargerMv = n; break;
+                case "uptime": v.uptimeSec = parseDouble(val); break;
+                case "cells": parseCells(v, val); break;
+                default: break;
+            }
+        }
+        v.ok = v.soh > 0 || v.fcc > 0;
+        if (!v.ok) v.error = "no vendor values";
+        return v;
+    }
+
+    static boolean canRoot() {
+        try {
+            List<String> out = exec("id");
+            for (String line : out) {
+                if (line.contains("uid=0")) return true;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    static void startService(Context c) {
+        try {
+            exec("/system/bin/am start-foreground-service -n " + c.getPackageName()
+                    + "/.MonitorService");
+        } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * Starts a vendor activity that is guarded by a signature permission.
+     * OPLUS autostart screens accept only system callers, but uid 0 passes.
+     */
+    static boolean openActivity(String pkg, String cls) {
+        try {
+            List<String> out = exec("/system/bin/am start -n " + pkg + "/" + cls);
+            for (String line : out) {
+                if (line.contains("Starting:")) return true;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    private static List<String> exec(String script) throws Exception {
+        String[] candidates = {"su", "/system/bin/su", "/debug_ramdisk/su", "/system/xbin/su"};
+        Exception last = null;
+        for (String su : candidates) {
+            List<String> lines = new ArrayList<>();
+            Process p = null;
+            try {
+                p = new ProcessBuilder(su, "-c", script)
+                        .redirectErrorStream(true).start();
+                try (BufferedReader r = new BufferedReader(
+                        new InputStreamReader(p.getInputStream()))) {
+                    String line;
+                    while ((line = r.readLine()) != null) lines.add(line);
+                }
+                p.waitFor();
+                if (!lines.isEmpty()) return lines;
+            } catch (Exception e) {
+                last = e;
+            } finally {
+                if (p != null) p.destroy();
+            }
+        }
+        if (last != null) throw last;
+        return new ArrayList<>();
+    }
+
+    private static int parseInt(String s) {
+        if (s == null || s.isEmpty()) return -1;
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    private static double parseDouble(String s) {
+        if (s == null || s.isEmpty()) return -1;
+        try {
+            return Double.parseDouble(s.trim());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    private static void parseCells(Vendor v, String raw) {
+        if (raw == null || raw.isEmpty()) return;
+        v.qmax1 = matchInt(raw, "qmax_1\\[(\\d+)\\]");
+        v.qmax2 = matchInt(raw, "qmax_2\\[(\\d+)\\]");
+        v.cell1Mv = matchInt(raw, "voltage_cell1\\[(\\d+)\\]");
+        v.cell2Mv = matchInt(raw, "voltage_cell2\\[(\\d+)\\]");
+        double ts = matchDouble(raw, "\\[(\\d+\\.\\d+)\\]");
+        if (ts >= 0 && v.uptimeSec > 0) {
+            v.ageSec = Math.max(0, (long) (v.uptimeSec - ts));
+        }
+    }
+
+    private static int matchInt(String s, String re) {
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile(re).matcher(s);
+            return m.find() ? Integer.parseInt(m.group(1)) : -1;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private static double matchDouble(String s, String re) {
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile(re).matcher(s);
+            return m.find() ? Double.parseDouble(m.group(1)) : -1;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+}

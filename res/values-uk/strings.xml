@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wattmeter</string>
+
+    <string name="start">Старт</string>
+    <string name="stop">Стоп</string>
+    <string name="starting">запуск…</string>
+    <string name="monitor_on">монітор увімкнено: сповіщення у шторці</string>
+    <string name="monitor_off">монітор вимкнено</string>
+    <string name="waiting">очікування даних…</string>
+    <string name="dash">—</string>
+
+    <string name="unit_watt">%1$.1f Вт</string>
+    <string name="unit_watt_zero">0 Вт</string>
+
+    <string name="channel_name">Монітор потужності</string>
+    <string name="channel_desc">Поточна потужність заряджання або розряджання</string>
+    <string name="notif_title">%1$d %% · %2$s</string>
+    <string name="notif_text">%1$.2f В · %2$.1f А · %3$.1f °C</string>
+    <string name="notif_charging">заряджається</string>
+    <string name="notif_not_charging">не заряджається</string>
+    <string name="notif_discharging">розряджається</string>
+    <string name="notif_coeff">коефіцієнт ×%1$.2f</string>
+    <string name="notif_average">середня за %1$d с: %2$.1f Вт</string>
+    <string name="notif_calibrating">калібрування… %1$d с</string>
+    <string name="notif_port">з порту ≈%1$.1f Вт (ККД 98 %%)</string>
+    <string name="notif_soh">SOH %1$d %% · %2$d/%3$d мА·год · %4$d цикл.</string>
+    <string name="notif_vooc">VOOC</string>
+    <string name="notif_vooc_bus">VOOC · шина %1$.1f В</string>
+
+    <string name="label_charge">заряд</string>
+    <string name="label_voltage">напруга</string>
+    <string name="label_current">струм</string>
+    <string name="label_temp">температура</string>
+    <string name="label_coeff">коэф.</string>
+    <string name="label_calibration">калібрування</string>
+    <string name="label_port">з порту</string>
+    <string name="label_soh">SOH</string>
+    <string name="label_capacity">ємність</string>
+    <string name="label_cycles">цикли</string>
+    <string name="label_root">root</string>
+
+    <string name="value_volts">%1$.2f В</string>
+    <string name="value_amps">%1$.1f А</string>
+    <string name="value_celsius">%1$.1f °C</string>
+    <string name="value_percent">%1$d %%</string>
+    <string name="value_seconds">%1$d с</string>
+    <string name="value_coeff">×%1$.2f</string>
+    <string name="value_capacity">%1$d/%2$d мА·год</string>
+    <string name="value_cycles">%1$d</string>
+    <string name="value_port">≈%1$.1f Вт</string>
+
+    <string name="root_toggle">root</string>
+    <string name="root_hint">SOH (стан здоров&#8217;я акумулятора), реальна ємність, цикли, протокол заряджання та напруга шини. Доступно лише з root.</string>
+    <string name="root_reading">читання…</string>
+    <string name="root_no_data">немає даних (%1$s)</string>
+
+    <string name="exempt_ok">фон не обмежено: система не зупинятиме монітор</string>
+    <string name="exempt_needed">ColorOS може зупиняти монітор у фоні. Дозвольте роботу без оптимізації батареї, інакше сповіщення може зникнути через кілька хвилин із вимкненим екраном.</string>
+    <string name="allow_background">Дозволити фонову роботу</string>
+
+    <string name="log_discharge">писати розряд у CSV</string>
+    <string name="fixed_scale">Фіксована шкала (100 Вт)</string>
+    <string name="share_csv">Поділитися CSV</string>
+
+    <string name="tab_now">зараз</string>
+    <string name="tab_charts">графіки</string>
+    <string name="tab_settings">налаштування</string>
+    <string name="chart_charge">заряд</string>
+    <string name="chart_discharge">розряд</string>
+    <string name="no_data_yet">даних ще немає</string>
+    <string name="empty_charge_sub">Графік з&#8217;явиться після першого заряджання</string>
+    <string name="empty_discharge_sub">Графік з&#8217;явиться після першого розряджання</string>
+    <string name="range_label">%1$d–%2$d %%</string>
+    <string name="range_low">%1$d–%2$d %% · мало даних</string>
+    <string name="range_duration">%1$d–%2$d %% · %3$s</string>
+    <string name="dur_min">%1$.1f хв</string>
+    <string name="dur_hour">%1$.1f год</string>
+    <string name="axis_watts">Вт</string>
+    <string name="unit_minutes">час, хв</string>
+    <string name="unit_hours">час, год</string>
+    <string name="low_data_title">мало даних</string>
+    <string name="low_charge_sub" formatted="false">Проведіть заряджання з 10 % до 100 %, щоб побачити криву</string>
+    <string name="low_discharge_sub">Дайте телефону розрядитися на кілька відсотків</string>
+    <string name="status_live">● триває зараз · %1$s</string>
+    <string name="status_done">● завершено %1$s</string>
+    <string name="day_today">сьогодні о %1$s</string>
+    <string name="day_yesterday">вчора о %1$s</string>
+    <string name="day_earlier">%1$s о %2$s</string>
+    <string name="now_label">зараз</string>
+    <string name="section_health">здоров&#8217;я</string>
+    <string name="section_cells">банки</string>
+    <string name="soh_note">(оцінка прошивки)</string>
+    <string name="label_by_capacity">за ємністю</string>
+    <string name="label_qmax">qmax</string>
+    <string name="label_sum">сума</string>
+    <string name="label_spread">розкид</string>
+    <string name="label_pack">пакет</string>
+    <string name="value_cells_volts">%1$.3f / %2$.3f В</string>
+    <string name="value_sum">%1$d мА·год (проект %2$d)</string>
+    <string name="value_mv">%1$d мВ</string>
+    <string name="cells_age_warn">напруги — за останнім заміром драйвера, %1$s тому</string>
+    <string name="value_mah">%1$d мА·год</string>
+    <string name="value_volts_pair">%1$.2f В × 2 = %2$.2f В</string>
+    <string name="tab_history">історія</string>
+    <string name="history_empty">історія з&#8217;явиться після перших замірів</string>
+    <string name="history_hint">q1/q2 — вивчена ємність банок, мА·год</string>
+    <string name="hist_date">дата</string>
+    <string name="hist_q1">q1</string>
+    <string name="hist_q2">q2</string>
+    <string name="hist_sum">сума</string>
+    <string name="hist_fcc">FCC</string>
+    <string name="hist_soh">SOH</string>
+    <string name="hist_cycles">цикл</string>
+    <string name="channel_events">Події</string>
+    <string name="boot_prompt_title">Монітор був увімкнений</string>
+    <string name="boot_prompt_text">Натисніть, щоб запустити монітор</string>
+    <string name="boot_prompt_action">Увімкнути</string>
+    <string name="discharge_logging_hint">Увімкніть запис розряду в налаштуваннях, щоб зберігати історію</string>
+    <string name="watchdog_toggle">Перезапускати при зупинці</string>
+    <string name="autostart_button">Дозволити автозапуск OPLUS</string>
+    <string name="diag_service">сервіс</string>
+    <string name="diag_alive">працює</string>
+    <string name="diag_stopped">зупинено</string>
+    <string name="diag_last_start">запущено</string>
+    <string name="diag_watchdog">перезапуск watchdog</string>
+    <string name="diag_never">не було</string>
+    <string name="power_start_toggle">Запускати при підключенні зарядки</string>
+    <string name="autostart_hint">OPLUS відкриває список автозапуску лише системним застосункам. Відкрийте Налаштування \u2192 Батарея \u2192 Автозапуск, знайдіть «Wattmeter» і ввімкніть автозапуск вручну. Для прямого переходу потрібен root.</string>
+
+    <plurals name="days">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дні</item>
+        <item quantity="many">%d днів</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <string name="retention_title">Зберігати записи</string>
+    <string name="retention_button">Зберігати записи: %1$s</string>
+    <string name="retention_unlimited">безстроково</string>
+    <string name="retention_custom">Свій термін…</string>
+    <string name="retention_custom_value">Свій: %1$s</string>
+    <string name="retention_custom_title">Свій термін</string>
+    <string name="retention_custom_hint">Скільки днів зберігати (1–365)</string>
+    <string name="retention_counting">Рахую…</string>
+    <string name="retention_empty">Записів немає</string>
+    <string name="retention_stats">Зараз: %1$s · сесій: %2$d · найстаріша: %3$s</string>
+    <string name="clear_now">Очистити зараз</string>
+    <string name="clear_title">Очистити записи?</string>
+    <string name="clear_confirm_active">Видалити всі сесії, крім поточної?\n\nЗвільниться %1$s. Старі графіки заряду й розряду спорожніють — залишиться лише поточний прогін. Історія здоров\'я та налаштування збережуться.</string>
+    <string name="clear_confirm_all">Видалити всі збережені сесії?\n\nЗвільниться %1$s. Графіки заряду й розряду спорожніють. Історія здоров\'я та налаштування збережуться.</string>
+    <string name="clear_yes">Очистити</string>
+    <string name="clear_done">Видалено файлів: %d</string>
+    <string name="unit_kb">КБ</string>
+    <string name="unit_mb">МБ</string>
+</resources>

@@ -1,0 +1,80 @@
+package io.github.wattmeter;
+
+import android.content.Context;
+
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileWriter;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Appends calibrated samples of one charging session to a CSV file.
+ * The file lives in the app's private storage and is shared through
+ * {@link CsvProvider}, so no storage permission is needed.
+ */
+final class SessionLog {
+
+    private final SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+    private final SimpleDateFormat name = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US);
+
+    private BufferedWriter out;
+    private File file;
+    private long lastWrite;
+    private static volatile File active;
+
+    /** File being written right now; retention must never delete it. */
+    static File activeFile() {
+        return active;
+    }
+
+    synchronized boolean isOpen() {
+        return out != null;
+    }
+
+    synchronized File getFile() {
+        return file;
+    }
+
+    synchronized void start(Context c) {
+        if (out != null) return;
+        File dir = new File(c.getFilesDir(), "sessions");
+        if (!dir.exists() && !dir.mkdirs()) return;
+        file = new File(dir, "session-" + name.format(new Date()) + ".csv");
+        try {
+            out = new BufferedWriter(new FileWriter(file, true));
+            out.write("time_iso,epoch_ms,soc,voltage_mv,current_raw,"
+                    + "charge_uah,temp_c,charging,plugged,power_w\n");
+            out.flush();
+            active = file;
+        } catch (Exception e) {
+            out = null;
+        }
+    }
+
+    synchronized void add(Snapshot s, double powerW) {
+        if (out == null) return;
+        if (s.timeMs - lastWrite < 1500) return;
+        lastWrite = s.timeMs;
+        try {
+            out.write(String.format(Locale.US, "%s,%d,%d,%d,%d,%d,%.1f,%d,%d,%.2f%n",
+                    iso.format(new Date(s.timeMs)), s.timeMs, s.levelPct, s.voltageMv,
+                    s.currentRaw, s.chargeRaw, s.tempTenths / 10.0,
+                    s.charging ? 1 : 0, s.plugged ? 1 : 0, powerW));
+            out.flush();
+        } catch (Exception ignored) {
+        }
+    }
+
+    synchronized void stop() {
+        if (out == null) return;
+        try {
+            out.flush();
+            out.close();
+        } catch (Exception ignored) {
+        }
+        out = null;
+        if (active != null && active.equals(file)) active = null;
+    }
+}

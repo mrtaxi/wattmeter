@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wattmeter</string>
+
+    <!-- common -->
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="starting">starting…</string>
+    <string name="monitor_on">monitor on: notification in the shade</string>
+    <string name="monitor_off">monitor off</string>
+    <string name="waiting">waiting for data…</string>
+    <string name="dash">—</string>
+
+    <string name="unit_watt">%1$.1f W</string>
+    <string name="unit_watt_zero">0 W</string>
+
+    <!-- notification -->
+    <string name="channel_name">Power monitor</string>
+    <string name="channel_desc">Current charge or discharge power</string>
+    <string name="notif_title">%1$d %% · %2$s</string>
+    <string name="notif_text">%1$.2f V · %2$.1f A · %3$.1f °C</string>
+    <string name="notif_charging">charging</string>
+    <string name="notif_not_charging">not charging</string>
+    <string name="notif_discharging">discharging</string>
+    <string name="notif_coeff">coefficient ×%1$.2f</string>
+    <string name="notif_average">average over %1$d s: %2$.1f W</string>
+    <string name="notif_calibrating">calibrating… %1$d s</string>
+    <string name="notif_port">from port ≈%1$.1f W (98 %% efficiency)</string>
+    <string name="notif_soh">SOH %1$d %% · %2$d/%3$d mAh · %4$d cycles</string>
+    <string name="notif_vooc">VOOC</string>
+    <string name="notif_vooc_bus">VOOC · bus %1$.1f V</string>
+
+    <!-- details -->
+    <string name="label_charge">charge</string>
+    <string name="label_voltage">voltage</string>
+    <string name="label_current">current</string>
+    <string name="label_temp">temp</string>
+    <string name="label_coeff">coefficient</string>
+    <string name="label_calibration">calibration</string>
+    <string name="label_port">from port</string>
+    <string name="label_soh">SOH</string>
+    <string name="label_capacity">capacity</string>
+    <string name="label_cycles">cycles</string>
+    <string name="label_root">root</string>
+
+    <string name="value_volts">%1$.2f V</string>
+    <string name="value_amps">%1$.1f A</string>
+    <string name="value_celsius">%1$.1f °C</string>
+    <string name="value_percent">%1$d %%</string>
+    <string name="value_seconds">%1$d s</string>
+    <string name="value_coeff">×%1$.2f</string>
+    <string name="value_capacity">%1$d/%2$d mAh</string>
+    <string name="value_cycles">%1$d</string>
+    <string name="value_port">≈%1$.1f W</string>
+
+    <!-- root -->
+    <string name="root_toggle">root</string>
+    <string name="root_hint">SOH (battery state of health), real capacity, cycle count, charge protocol and bus voltage. Available only with root.</string>
+    <string name="root_reading">reading…</string>
+    <string name="root_no_data">no data (%1$s)</string>
+
+    <!-- battery optimisation -->
+    <string name="exempt_ok">background unrestricted: the system will not stop the monitor</string>
+    <string name="exempt_needed">ColorOS may stop the monitor in the background. Allow unrestricted battery use, otherwise the notification may disappear after a few minutes with the screen off.</string>
+    <string name="allow_background">Allow background work</string>
+
+    <string name="log_discharge">log discharge to CSV</string>
+    <string name="fixed_scale">Fixed scale (100 W)</string>
+    <string name="share_csv">Share CSV</string>
+
+    <string name="tab_now">now</string>
+    <string name="tab_charts">charts</string>
+    <string name="tab_settings">settings</string>
+    <string name="chart_charge">charge</string>
+    <string name="chart_discharge">discharge</string>
+    <string name="no_data_yet">no data yet</string>
+    <string name="empty_charge_sub">The chart appears after the first charge</string>
+    <string name="empty_discharge_sub">The chart appears after the first discharge</string>
+    <string name="range_label">%1$d–%2$d %%</string>
+    <string name="range_low">%1$d–%2$d %% · low data</string>
+    <string name="range_duration">%1$d–%2$d %% · %3$s</string>
+    <string name="dur_min">%1$.1f min</string>
+    <string name="dur_hour">%1$.1f h</string>
+    <string name="axis_watts">W</string>
+    <string name="unit_minutes">time, min</string>
+    <string name="unit_hours">time, h</string>
+    <string name="low_data_title">low data</string>
+    <string name="low_charge_sub" formatted="false">Charge from 10 % to 100 % to see the curve</string>
+    <string name="low_discharge_sub">Let the phone discharge for a few percent to see the curve</string>
+    <string name="status_live">● live · %1$s</string>
+    <string name="status_done">● finished %1$s</string>
+    <string name="day_today">today at %1$s</string>
+    <string name="day_yesterday">yesterday at %1$s</string>
+    <string name="day_earlier">%1$s at %2$s</string>
+    <string name="now_label">now</string>
+    <string name="section_health">health</string>
+    <string name="section_cells">cells</string>
+    <string name="soh_note">(system estimate)</string>
+    <string name="label_by_capacity">by capacity</string>
+    <string name="label_qmax">qmax</string>
+    <string name="label_sum">sum</string>
+    <string name="label_spread">spread</string>
+    <string name="label_pack">pack</string>
+    <string name="value_cells_volts">%1$.3f / %2$.3f V</string>
+    <string name="value_sum">%1$d mAh (design %2$d)</string>
+    <string name="value_mv">%1$d mV</string>
+    <string name="cells_age_warn">voltages are from the last driver sample, %1$s ago</string>
+    <string name="value_mah">%1$d mAh</string>
+    <string name="value_volts_pair">%1$.2f V × 2 = %2$.2f V</string>
+    <string name="tab_history">history</string>
+    <string name="history_empty">history appears after the first samples</string>
+    <string name="history_hint">q1/q2 — learned cell capacity, mAh</string>
+    <string name="hist_date">date</string>
+    <string name="hist_q1">q1</string>
+    <string name="hist_q2">q2</string>
+    <string name="hist_sum">sum</string>
+    <string name="hist_fcc">FCC</string>
+    <string name="hist_soh">SOH</string>
+    <string name="hist_cycles">cyc</string>
+    <string name="channel_events">Events</string>
+    <string name="boot_prompt_title">Monitor was running</string>
+    <string name="boot_prompt_text">Tap to start the monitor</string>
+    <string name="boot_prompt_action">Start</string>
+    <string name="discharge_logging_hint">Enable discharge logging in settings to keep the history</string>
+    <string name="watchdog_toggle">Restart if stopped</string>
+    <string name="autostart_button">Allow OPLUS autostart</string>
+    <string name="diag_service">service</string>
+    <string name="diag_alive">running</string>
+    <string name="diag_stopped">stopped</string>
+    <string name="diag_last_start">started</string>
+    <string name="diag_watchdog">watchdog restart</string>
+    <string name="diag_never">never</string>
+    <string name="power_start_toggle">Start when the charger is connected</string>
+    <string name="autostart_hint">OPLUS opens its autostart list only for system apps. Open Settings \u2192 Battery \u2192 App launch, find Wattmeter and enable autostart manually. Root is required to open this screen directly.</string>
+
+    <plurals name="days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="retention_title">Keep sessions</string>
+    <string name="retention_button">Keep sessions: %1$s</string>
+    <string name="retention_unlimited">forever</string>
+    <string name="retention_custom">Custom period…</string>
+    <string name="retention_custom_value">Custom: %1$s</string>
+    <string name="retention_custom_title">Custom period</string>
+    <string name="retention_custom_hint">Days to keep (1–365)</string>
+    <string name="retention_counting">Counting…</string>
+    <string name="retention_empty">No sessions stored</string>
+    <string name="retention_stats">Now: %1$s · sessions: %2$d · oldest: %3$s</string>
+    <string name="clear_now">Clear now</string>
+    <string name="clear_title">Clear sessions?</string>
+    <string name="clear_confirm_active">Delete all sessions except the current one?\n\nFrees %1$s. Old charge and discharge charts will become empty; only the current run stays. Health history and settings are kept.</string>
+    <string name="clear_confirm_all">Delete all stored sessions?\n\nFrees %1$s. Charge and discharge charts will become empty. Health history and settings are kept.</string>
+    <string name="clear_yes">Clear</string>
+    <string name="clear_done">Deleted files: %d</string>
+    <string name="unit_kb">KB</string>
+    <string name="unit_mb">MB</string>
+    <string name="version_line">Wattmeter %1$s</string>
+    <string name="copyright">© 2026 mrtaxi</string>
+    <string name="repo_link" translatable="false">github.com/mrtaxi/wattmeter</string>
+    <string name="repo_url" translatable="false">https://github.com/mrtaxi/wattmeter</string>
+</resources>

@@ -1,0 +1,1026 @@
+# Wattmeter — engineering log
+
+Public, sanitized engineering log. Local paths, credentials and measurement
+dumps are removed; the private working copy keeps the full history.
+
+Copyright (C) 2026 mrtaxi. Licensed under GPL-3.0-only.
+
+# Wattmeter — progress log
+
+On-device Android app that shows real battery power, including charge-pump
+sessions where the platform's `CURRENT_NOW` lies by a factor of two.
+
+Working notes: measurements, decisions, build steps, current state.
+Keep this file updated after every milestone.
+
+---
+
+## Status
+
+| Stage | Scope | State |
+|---|---|---|
+| 1 | Project skeleton, build pipeline, first APK | done |
+| 2 | `PowerEngine`: calibration, smoothing, offline tests | done |
+| 3 | Foreground service + notification | done, verified on device |
+| 4 | Root layer (SOH, FCC, cycles, protocol, V_BUS), details screen | done, verified on device |
+| 5 | Localization: English default, Russian, Ukrainian | done, verified on device |
+| 6 | Session recording, CSV export, power-by-SOC sparkline | done, verified on device |
+| 7 | Discharge graph from memory, optional CSV logging | done, verified on device |
+| 8 | Three tabs: now / charts / settings | done, verified on device |
+| 9 | UI polish: cards, empty states, low-data hint | done, verified on device |
+| 10 | Chart types: step for charge, line for discharge | done, verified on device |
+| 11 | Dual-axis session chart: lime bars, orange level line | done, verified on device |
+| 12 | Chart titles above cards, axis unit labels | done, verified on device |
+| 13 | Low-data placeholder for spans under 2 % | done, verified on device |
+| 14 | Session status line and 24 h ribbon | done, verified on device |
+| 15 | Health and per-cell cards on the Now tab | done, verified on device |
+| 16 | Pack-level voltage and current in the UI | done, verified on device |
+| 17 | Current-unit detection and provisional power marker | done, verified on OnePlus 7 |
+| 18 | Voltage shown as cell × 2 = pack | done, verified on device |
+| 19 | History tab with cell capacity table | done, verified on device |
+| 20 | Bordered history table with cycles column | done, verified on device |
+| 21 | History table styling: header band, centred titles, rounded card | done, verified on device |
+| 22 | Boot autostart: silent with root, prompt without | done, root path verified |
+| 23 | JobScheduler watchdog, diagnostics, OPLUS autostart shortcut | done, verified on device |
+| 24 | Chart runs restored from files, last meaningful run, logging hint | done, verified on device |
+| 25 | Charger-connect autostart; OPLUS autostart shortcut via root | done, verified on device |
+| 26 | Session retention, manual clear, system 12/24-hour time format | done, verified on device |
+| 27 | Per-app language picker (Android 13+), app-locale formatting | done, verified on device |
+| 28 | Launcher icon: adaptive battery + bolt, monochrome, legacy PNGs | done, verified on device |
+| 29 | Dark theme locked; light theme added to backlog | done, verified on device |
+| 30 | In-app copyright and repository link | done, verified on device |
+| Field test | 24 h run of build 0.1 on the device | restarted 2026-11-29 20:11 |
+
+APK: `build/wattmeter-0.1.apk`, 98 KB, signed V3, package
+`io.github.wattmeter`, minSdk 29, targetSdk 34.
+
+---
+
+## Target device
+
+| | |
+|---|---|
+| ROM | OPLUS/ColorOS derivative, Android 14 (API 34) |
+| Platform | `kalama` (Snapdragon 8 Gen 2), props spoofed as Pixel |
+| Battery | 5000 mAh design, FCC 4302 mAh, SOH 91 %, 1171 cycles |
+| Charger | 150 W SuperVOOC-class, proprietary handshake |
+| Root | Magisk/KernelSU `su` available |
+
+---
+
+## Measured facts (verified on device)
+
+1. `current_now` / `BATTERY_PROPERTY_CURRENT_NOW` is **bus-side** while the
+   charge pump is active, not pack current. Ratio to real pack current is
+   **2.00–2.08**, stable across 30–82 W.
+2. `CHARGE_COUNTER` is reliable and agrees with the displayed SOC
+   (256 mAh counted vs 258 mAh implied by 6 % SOC on 4302 mAh FCC).
+3. Power from `V_batt × current_now` under-reports by ~2x: 8 W instead of
+   17 W at 68 %, 25 W instead of 50 W at mid SOC. This is why generic apps
+   show wrong wattage.
+4. Charging profile is stepped, not smooth: ~30 W at 9–15 %,
+   **step to 50 W at 16 %**, held to ~51 %, then taper.
+5. Peak observed: **82 W for ~2 s** at the 15→16 % step. Sustained: 50 W.
+6. Bus voltage never exceeded **8.73 V**. The 20 V / 7.5 A tier of the
+   150 W charger is never requested, so the phone's ceiling is ~80 W peak.
+7. `p_now` is always 0, `voltage_ocv` is a constant 11000 (mV, garbage),
+   `cycle_count` is 5 while the vendor counter says 1171,
+   `charge_full` equals `charge_full_design` (SOH would read 100 %).
+8. Telemetry updates in ~7 s quanta, so polling faster than 2 s is pointless.
+9. Charge counter LSB is **2 mAh**, so the derivative needs a window of
+   at least 60 s (120 s preferred) to be meaningful.
+10. ColorOS "smart charging" toggle writes `system/smart_charge_switch_state`.
+    All limiting flags (`charge_protection_current_state`,
+    `smart_charge_protection_status`, `slow_chg_en`, `cool_down`) were 0
+    during measurements.
+11. With smart charging **on**, 63–69 % drew ~17 W (run-64). With it **off**,
+    69–71 % draws 25–30 W on a fresh handshake. Same SOC band, different
+    session; consistent with the toggle being a real limiter, but not proof:
+    the session history also differs.
+
+## Measurement runs
+
+| File | Scope | Result |
+|---|---|---|
+| `run-64.csv` | 63→69 %, 229 s, then unplug | 17 W, factor 2.13 |
+| `run-27.csv` | 27→58 %, 496 s | 41→32 W, avg 38 W |
+| `run-9.csv` | 9→51 %, 591 s | 31 W then 50 W, avg 45 W |
+
+A local read-only probe script (kept out of the repository) produced
+them (root, 1–2 s cadence, 78 columns, CSV + meta file).
+
+---
+
+## Power model
+
+```
+slopeA   = |dQ/dt| (uAh/s) * 3.6e-3          -> amperes
+factor   = median(slopeA / |CURRENT_NOW|)    -> A per raw unit
+I_pack   = factor * |CURRENT_NOW|
+P        = I_pack * V
+```
+
+Two factors are kept, because the pump only runs while charging:
+
+```
+factor_charging    ~ 0.0020   (raw is bus current, x2)
+factor_discharging ~ 0.0010   (raw is pack current, x1)
+```
+
+Defaults are used until the calibration window (>= 60 s, >= 4 counter steps)
+fills; the charging factor settles after ~90 s.
+
+Instantaneous power is EMA-smoothed with a 12 s time constant. Average power
+comes from the counter slope over the 180 s window.
+
+---
+
+## Architecture
+
+All sources live in `src/io/github/wattmeter/`:
+
+```
+Snapshot.java        one reading (ts, mV, raw current, raw counter, level, temp, mode)
+PowerEngine.java     calibration, EMA, average power (no Android deps)
+SessionLog.java      writes the session CSV while the cable is plugged in
+SessionStore.java    reads sessions as Point(t minutes, soc, watts)
+LiveDischarge.java   in-memory discharge buffer (5000 points, no disk)
+SparkView.java       dual-axis chart: lime power bars + orange level line
+CsvProvider.java     read-only ContentProvider used for sharing the CSV
+Prefs.java           settings: root, fixed scale, log discharge
+RootReader.java      one su call: SOH, FCC, cycles, VOOC, bus voltage
+Notify.java          notification rendering
+MonitorService.java  specialUse foreground service
+MainActivity.java    three tabs: now / charts / settings
+```
+
+`tools/EngineTest.java` replays a recorded CSV through `PowerEngine` and is
+not part of the APK.
+
+## Stage 3 implementation
+
+- `MonitorService`: `specialUse` FGS, battery broadcasts, 12 s EMA, 3 s
+  notification throttle, 5 s tick, `START_STICKY`, stop action.
+- `Notify`: low-importance channel, collapsed `level · watts`, BigText with
+  voltage/current/temperature/calibration state, progress bar, "Стоп" action,
+  tap opens the activity.
+- `MainActivity`: big live power value, monospace detail block, start/stop
+  buttons, `POST_NOTIFICATIONS` request on first launch.
+- Battery-optimisation exemption: `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`,
+  a status line and a "Разрешить фоновую работу" button that opens
+  `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, falling back to the app
+  details page when a ROM hides the dialog. The state is re-checked in
+  `onResume` via `PowerManager.isIgnoringBatteryOptimizations`.
+- Manifest: `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_SPECIAL_USE`, service type `specialUse` with subtype
+  property.
+
+Device test checklist:
+
+1. Install, grant notifications, press start.
+2. Notification appears, collapsed and expanded values match the activity.
+3. Screen off for a minute: notification keeps updating.
+4. Plug the charger: status and watts change without restart.
+5. Stop action removes the notification and the service.
+6. `logcat` clean, no ANR, no wakelock.
+
+Verified on 2026-11-28:
+
+- install `pm install -r` succeeds, package id and signature kept;
+- notification: title `68 % · -0.7 Вт`, text `4.10 В · 0.2 А · 32.3 °C`,
+  BigText with mode and calibration state, progress bar, "Стоп" action;
+- `dumpsys activity services`: `isForeground=true`, `types=40000000`
+  (specialUse), `foregroundId=1`;
+- `dumpsys notification`: `importance=2`, `category=service`, `actions=1`;
+- stopping the service removes the notification record;
+- "Стоп" action pressed in the shade: both the notification record and the
+  service disappear, `logcat` has no errors;
+- battery-optimisation exemption granted from the app: the package appears as
+  `user,io.github.wattmeter,10468` in `cmd deviceidle whitelist`, and the
+  hint switches to "фон не ограничен";
+- screen-off test (2026-11-28 22:19–22:22, CPU kept awake by a test wake
+  lock so the timer does not stall): notification `when=` advanced by
+  180.6 s while the screen was off, title changed `73 % · -1.2 Вт` →
+  `73 % · -0.4 Вт`, service record still present, no freeze/kill entries.
+  Caveat: with a wake lock the device does not enter deep doze, so this
+  covers "screen off", not "30 min in a pocket".
+- ColorOS renders the standard BigText notification without restyling;
+- `OplusHansManager` logs the app as `importance=fg-service`, so the vendor
+  freezer does not touch it;
+- `logcat`: no crashes, no ANR.
+
+Cosmetic fixes applied after the first screenshot: removed duplicated app
+name from the notification header, stopped repeating the title inside
+BigText, removed the duplicate in-app title, and made the power show "—"
+until the first measurement instead of a misleading "0 Вт".
+
+Second fix round: current is now derived from the smoothed power
+(`I = P / V`) instead of the raw last sample, so watts and amps in the
+notification can never contradict each other during a transition.
+
+Third fix round: the start/stop buttons kept their previous state after a
+tap, because the service is created asynchronously and `alive` was still
+false when the UI refreshed. The activity now switches the buttons
+optimistically on click and reconciles with `MonitorService.alive` once a
+second while resumed, which also catches stops made from the notification.
+
+## Stage 4 implementation (root layer)
+
+- `RootReader`: one `su -c` call reads `battery_soh`, `battery_fcc`,
+  `design_capacity`, `battery_cc`, `voocchg_ing`, `usb/fast_chg_type`,
+  `usb/voltage_now` and `dumpsys battery`'s `Charger voltage`; tries `su`,
+  `/system/bin/su`, `/debug_ramdisk/su`, `/system/xbin/su`.
+- `Prefs`: `root_vendor` toggle in shared preferences.
+- `MonitorService`: when the toggle is on, polls vendor values every 60 s on
+  a background thread and adds lines to the notification.
+- `MainActivity`: checkbox "root" with a one-line explanation of what it
+  unlocks (SOH, real capacity, cycles, protocol, bus voltage), vendor rows in the
+  details block, and a `root: <error>` line when the read fails.
+- Notification adds `SOH … · … мА·ч · … цикл.`, `VOOC · шина … В` while
+  charging, and `из порта ≈… Вт (КПД 98 %)` estimated from battery power.
+
+Verified: activity and notification both show `SOH 91 %`,
+`4302/5000 мА·ч`, `1173 цикл.` — matching sysfs. Cycle counter grows between
+sessions (1171 earlier, 1173 now).
+
+Root prompt note: the su manager dialog times out in ~8 s, which is easy to
+miss. Granting the package manually in the manager is the reliable path;
+after that `su` works silently from the app.
+
+Charging verification (2026-11-28 22:31): notification showed
+`заряжается · 4.39 В · 4.6 А`, `из порта ≈20.7 Вт (КПД 98 %)`,
+`SOH 91 % · 4302/5000 мА·ч · 1173 цикл.`, `VOOC · шина 8.8 В`, matching
+`vooc=1`, `usb/voltage_now=8757000`, `current_now=-2430`.
+
+## Stage 6 implementation (sessions, export, sparkline)
+
+- `SessionLog`: appends calibrated samples to
+  `files/sessions/session-YYYYMMDD-HHMMSS.csv` while the cable is plugged in;
+  header `time_iso,epoch_ms,soc,voltage_mv,current_raw,charge_uah,temp_c,
+  charging,plugged,power_w`; 1.5 s throttle, flushed per row.
+- `SessionStore`: finds the newest session, parses it, averages power into
+  101 SOC buckets (NaN where no data).
+- `SparkView`: dependency-free `View` drawing mean power by charge level with
+  min/max labels and a 0–100 % axis. The vertical ceiling comes either from a
+  "round" ladder (25/50/75/100/150/200 W, smallest that fits the peak) or from
+  a fixed 100 W scale when the user enables the checkbox; the ladder keeps
+  sessions comparable without wasting height on a 13 W session.
+- `CsvProvider`: read-only `ContentProvider` that exposes the session file,
+  so sharing needs no storage permission.
+- Activity: graph caption, sparkline, "Поделиться CSV" button that opens the
+  system share sheet with `text/csv`.
+
+Verified 2026-11-28 22:41–22:42 while charging at 85–86 %:
+
+- file `session-20261128-224105.csv` created, rows look like
+  `22:41:34,1795902094031,85,4437,-1409,3494000,31.0,1,1,13.38`;
+- graph renders the session (narrow segment at 85–86 % until a full charge);
+- share sheet shows `session-20261128-224105.csv` and offers WhatsApp,
+  Telegram, Gmail, Files and others;
+- axis ladder verified: a 13 W session shows a 25 W ceiling; enabling
+  "Фиксированная шкала (100 Вт)" switches the ceiling to 100 W and the curve
+  drops to the bottom fifth, as expected.
+
+Known limitation: the graph is empty until the first session is recorded, and
+a full 10 → 100 % curve requires charging across that range with the monitor
+running.
+
+## Stage 7 implementation (discharge)
+
+Decision: the discharge graph is a live view, not an archive.
+
+- `LiveDischarge`: static in-memory buffer (5000 points) fed by the service
+  while unplugged, cleared on service start and on every plug event. No disk
+  access.
+- `Prefs.logDischarge`: optional CSV logging of discharge, **default off**.
+  When off, the session file is closed on unplug and contains charge only.
+- `SessionLog` rotates on every plug event, so each file is one charge session
+  plus, if enabled, the following discharge.
+- Graph: checkbox "показывать разряд"; falls back to the charge curve when the
+  live buffer and the file have no discharge rows.
+- `SparkView` now draws bars instead of a line, because a short session can sit
+  inside a single SOC bucket and a one-point polyline is invisible.
+- Ceiling ladder extended downwards (2/5/10/20/25/50/75/100/150/200 W): a
+  1 W discharge at a 25 W ceiling was a flat line at the bottom.
+
+Verified 2026-11-28 23:04–23:06: with the phone unplugged at 93 %, enabling
+"показувати розряд" draws a bar at 93 % with a 2 W ceiling; "писати розряд у
+CSV" restored to off.
+
+## Stage 8 implementation (tabs)
+
+Screen restructured into three tabs without AndroidX or fragments: one
+`Activity`, three `ScrollView`s inside a `FrameLayout`, a hand-made bottom bar
+of three `TextView`s with an accent colour for the active tab.
+
+- **Now**: big power value, detail block (charge, voltage, current,
+  temperature, calibration, port estimate, root values), monitor state and
+  Start/Stop. No settings, no charts.
+- **Charts**: two stacked charts — charge (from the latest session file) and
+  discharge (from `LiveDischarge`, falling back to file rows) — each with its
+  own ceiling, a range label (`93–93 %` or "no data yet") and a share button.
+- **Settings**: root toggle with the SOH explanation, fixed scale, discharge
+  logging, battery-optimisation status/button and the version line.
+- The "show discharge" preference is gone: both charts are always visible.
+- Data refresh still runs on battery broadcasts; switching tabs re-reads the
+  session and the exemption state.
+
+Verified 2026-11-28 23:17: all three tabs render, the active tab is
+highlighted, charts show the 93 % bar with the 2 W ceiling, and settings keep
+the root/scale/log states.
+
+Open item: chart readability. Both charts still show a single bar because no
+session spans more than a few percent yet; axes and tick marks are to be
+designed against a real 10 → 100 % session.
+
+## Stage 9 implementation (visual polish, empty states)
+
+- `card_bg.xml`: 20 dp rounded card, `#23252C` fill with a 1 dp `#1FFFFFFF`
+  stroke. The first attempt (`#1A1B21`, no stroke) was invisible against the
+  dark theme.
+- `pill_bg.xml`: rounded pill for the active tab; the tab now shows a filled
+  background in addition to the accent colour.
+- Every block moved into a card: power + details, each chart, the settings
+  group.
+- Empty chart state: when a chart has no points, the `SparkView` is hidden and
+  a centred placeholder is shown instead — battery glyph, "даних ще немає"
+  and "Графік з'явиться після першого заряджання / розряджання". Same height,
+  so nothing jumps when data arrives.
+- Narrow-range state: spans under 5 % are labelled `93–93 % · мало даних`
+  instead of looking like a broken chart.
+- Charts and the data files were verified both ways: with the session
+  directory temporarily renamed (empty states) and restored (data view).
+
+Verified 2026-11-28 23:32–23:33 on device.
+
+## Stage 10 implementation (chart types)
+
+- `SparkView.Mode.STEP` for charging: the protocol changes current in discrete
+  steps, so a staircase is the honest shape. `Mode.LINE` for discharge, which
+  is noisy and has no steps.
+- Faint gridlines at 25 / 50 / 75 % of the ceiling.
+- Vertical gradient fill under the curve.
+- Marker: a dot on the latest bucket plus a `46.0 W` label near it.
+- Both modes handle a single-bucket session: the path may be a single point,
+  but the marker still renders.
+
+Preview with real data: `run-9.csv` (9 → 51 %) converted into the app's CSV
+format and temporarily placed in the sessions directory. The step chart shows
+the ~30 W phase at 9–14 %, the 82 W spike at 16 % (smoothed to ~60 W by SOC
+averaging), and the 50 W plateau up to 51 %; the ceiling picks 75 W, the
+marker shows 46.0 W at the last point. The injected file was deleted
+afterwards, `seed-charge.csv` remains in the scratch directory for future
+previews.
+
+## Stage 11 implementation (dual-axis session chart)
+
+The chart switched from power-by-SOC to power-over-session-time with two axes.
+
+- X: session time. Ticks are picked so there are at most six of them; the unit
+  switches to hours past 60 minutes (`хвилини` / `години`).
+- Left axis: power, lime `#A3E635` bars, ceiling from the "round" ladder
+  (2/5/10/20/40/60/80/120/160/200) or the fixed 100 W setting. The ladder was
+  retuned so the left labels never coincide with the right axis, which is what
+  the first build did (both 0–100).
+- Right axis: charge level, orange `#FF8A00` solid line, 2.5 dp (matches the
+  6 px of the browser mockup at this chart width), labels in the same orange.
+- Axis labels are colour-coded to their series; time labels are neutral grey.
+- Bars are aggregated into at most 160 time buckets; the level line is
+  downsampled to 400 points. A spike that SOC-bucketing used to smooth out is
+  now visible (82 W at 16 %).
+- Grouping moved to `SessionStore.Point` (`t` in minutes), `LiveDischarge`
+  records timestamps, and the caption shows `9–51 % · 9.9 хв`.
+
+Verified 2026-11-29 00:44 with the `seed-charge.csv` session temporarily placed
+in the app data: left labels `0/30/60/90/120`, right `0/25/50/75/100`, the
+spike and the 50 W plateau are visible, the time unit is not clipped. The seed
+file was removed afterwards.
+
+## Stage 12 implementation (titles and axis units)
+
+- "заряд" / "разряд" moved out of the card into bold section titles above each
+  chart, so the card contains only the plot and its caption.
+- Both Y axes are labelled with their unit at the top: `Вт` in lime on the
+  left, `%` in orange on the right.
+- The X axis label now says what the axis is, not just the unit:
+  `время, мин` / `время, ч` (uk: `час, хв` / `час, год`).
+- Plot area moved down 12 dp to make room for the unit labels.
+
+Verified 2026-11-29 00:49 on device with the seed session: titles above the
+cards, `Вт`/`%` at the top corners, `час, хв` under the ticks.
+
+Follow-up fixes made the same evening:
+
+- "Поделиться CSV" text sat 8 dp too low because the button itself had top
+  padding; replaced with a layout margin so the label is centred.
+- Left axis labels use one decimal when the ceiling is below 8 W, otherwise
+  `0/1/1/2/2` duplicated at a 2 W ceiling.
+- Bar width is capped at 18 dp, so a session with three buckets no longer
+  draws three full-width blocks.
+
+## Stage 13 implementation (low-data placeholder)
+
+A session that covers less than 2 % of the level range no longer draws a
+half-empty plot; the chart is replaced by a card with the same size:
+
+- title "мало данных" / "low data" / "мало даних";
+- hint "Проведіть заряджання з 10 % до 100 %, щоб побачити криву" for charge
+  and "Дайте телефону розрядитися на кілька відсотків" for discharge;
+- the range label keeps showing `93–93 %`, so the reason is visible.
+
+When there is no data at all the same card shows "даних ще немає" and the
+"appears after the first charge" hint. Spans between 2 % and 5 % still draw
+the chart with a `· мало данных` label.
+
+Verified 2026-11-29 00:54: both charts show the low-data card at 93–93 %.
+
+Toolchain note: aapt2 rejects strings with more than one `%` unless they are
+declared `formatted="false"` (hit by "charge from 10 % to 100 %").
+
+## Fix: charts mixed modes (2026-11-29 01:46)
+
+Bug found during the field test: with the cable unplugged the "заряд" chart
+showed the discharge curve. `loadSessions()` fell back to `load(f, 0)` when the
+newest file had no charging rows, so discharge samples were drawn under the
+charge title. The two charts also read different files, which is why their
+durations disagreed (34.1 vs 50.2 min).
+
+Fix: `SessionStore.latestWith(c, mode)` walks files newest-first and returns
+the first one that actually contains rows of the requested mode. The charge
+chart no longer falls back to discharge and vice versa; the discharge chart
+still prefers the live buffer and only then asks the files.
+
+Result: "заряд" shows the last real charge session (84–91 %, 6.2 min), "розряд"
+shows the current discharge (70–77 %, 34.9 min). Vertical gaps in the charge
+chart are genuine missing samples, not a rendering artefact.
+
+## Stage 14 implementation (when it happened)
+
+Two additions so a past session no longer looks live:
+
+- **Status line** above each chart, derived from the last sample time and
+  `MonitorService.alive`: lime `● идёт сейчас · 12 мин` while the session is
+  running, grey `● завершён вчера в 22:47` otherwise. "Today/yesterday" is
+  computed from the calendar, older dates use `d MMM`.
+- **24-hour ribbon** at the top of the Charts tab: a rolling window from
+  `now-24h` to `now`, lime segments for charging, grey for discharging, a white
+  "now" marker at the right edge and labels 24 / 18 / 12 / 6 / now.
+  `DayTimeline` rebuilds the segments from the session files, splitting each
+  file on mode changes and gaps over 5 minutes, merging neighbours closer than
+  1 minute. Rebuild is throttled to once a minute and runs off the UI thread.
+
+`SessionStore.Point` now carries `epochMs`, so the status line can show when a
+session ended without re-reading the file.
+
+Verified 2026-11-29 02:04: "заряд" shows `● завершено вчора о 22:47` with the
+84–91 % session, "розряд" shows the lime `● триває зараз · 1,0 хв`, and the
+ribbon places the charge near 22:47 and the running discharge at the right
+edge.
+
+## Stage 15 implementation (health and per-cell cards)
+
+The Now tab gained two cards.
+
+**Health**: vendor SOH with the note "(оценка прошивки)", the derived
+`FCC/design` percentage, capacity and the equivalent cycle count. SOH, capacity
+and cycles moved here from the main detail block, so the main card no longer
+mixes current readings with long-term health.
+
+**Cells**: `qmax` of both cells, their sum with the design figure, per-cell
+voltages, spread and pack voltage, plus an amber line with the sample age.
+Data comes from the last `bq28z610_get_battery_bcc_parameters` line in `dmesg`.
+
+Finding: the driver writes that line only on charge events, and the kernel log
+ring buffer overwrites it within hours — by the time the card was built the
+line was already gone. Therefore `CellsStore` captures the parsed sample when
+it appears (service poll every 60 s and every activity open) and keeps it in
+shared preferences with the measurement timestamp. The card is hidden until
+the first sample is captured; afterwards it survives log rotation and shows
+the age.
+
+Verified 2026-11-29 16:40: the health card renders with SOH 91 %, 86 % by
+capacity, 4302/5000 mAh, 1174 cycles. The cells card is hidden as expected —
+no sample captured yet.
+
+## Stage 16 implementation (pack values)
+
+The battery is 2S: two cells in series share the current, their voltages add.
+The gauge and the OPLUS stack present everything in 1S-equivalent terms —
+`voltage_now` is one cell, `charge_counter` is doubled — so the app used to
+show `4.1 V · 8.0 A` instead of the physical `8.2 V · 4.0 A`.
+
+- `CellsStore.isPack()` returns true when a captured sample has both cell
+  voltages, which is how the app knows the pack is 2S.
+- In that mode the main card and the notification show pack voltage
+  (`voltage_now × 2`) and pack current (`power / packVoltage`, i.e. half of the
+  1S-equivalent current). Power is unchanged by construction.
+- On 1S devices or before the first sample the UI keeps the raw values.
+
+Verified 2026-11-29 16:51: main card shows `8.31 V · 3.6 A · 30.0 W`, the
+cells card shows `4.108 / 4.107 V`, `pack 8.22 V`, spread 1 mV; the two views
+now agree.
+
+## Stage 17 implementation (current units)
+
+Field report from the OnePlus 7: `854.0 A` and `-3434.8 W` right after start.
+Cause: that device reports `CURRENT_NOW` in microamps, while the fallback
+factor assumed milliamps with a 2x pump — three orders of magnitude too large.
+
+- `PowerEngine` now picks the neutral default from the first sample:
+  `|current| > 20 000` is treated as microamps (`1e-6`), otherwise as
+  milliamps (`1e-3`). Calibration still overrides this after the window fills.
+- Until the engine is calibrated the power is shown with a `≈` prefix, both on
+  the screen and in the notification, so a provisional number is not mistaken
+  for a measurement.
+- On this OPLUS device the provisional value is now about half the true power
+  for the first ~90 s (neutral 1:1 default), instead of the earlier 2x.
+
+Verified 2026-11-29 17:00 on the OPLUS device: `≈-0,5 Вт`, pack mode on,
+calibration window 0 s. OnePlus 7 re-check pending.
+
+Follow-up: the OnePlus 7 now reports sane values, so the unit heuristic works
+on a 1S device.
+
+## Stage 18 implementation (voltage pair)
+
+`8.0 V` on the main card looked wrong next to the familiar `3.7 V` phone
+spec. The main card now spells out both representations when the pack is 2S:
+
+```
+напруга   3,92 В × 2 = 7,84 В
+```
+
+The current stays pack-level, so the power remains `V_pack × I_pack`. On a 1S
+device the row keeps the single voltage.
+
+Verified 2026-11-29 17:08: main card `3,92 В × 2 = 7,84 В`, cells card
+`3.931 / 3.929 В`, `pack 7,86 В`.
+
+## Stage 19 implementation (History tab)
+
+A fourth tab, "История", holds a table of cell capacity over time.
+
+- `CellsHistory` appends a row to `files/history/cells.csv` only when
+  something changes: qmax by more than 1 mAh, FCC by more than 10 mAh, or SOH
+  by any step. Otherwise the file stays as is, so the table does not fill with
+  duplicates.
+- Columns: date and time, qmax of both cells, their sum, FCC and SOH.
+- Rows are read newest-first, up to 100, and rendered as a monospace table
+  with a header; an empty state explains that history appears after the first
+  samples.
+- Both writers feed it: the activity's `readVendor()` and the service's vendor
+  poll, so a learning cycle is captured whenever either is running.
+
+Verified 2026-11-29 17:19: the first row appeared immediately
+(`29.11 17:19 2482 2472 4954 4302 91`), the four tabs fit the bottom bar.
+
+## Stage 20 implementation (bordered table, cycles)
+
+- `HistoryTable` replaces the plain text: a custom `View` drawing a header, one
+  row per sample, an alternating row tint, and 1 dp grid lines between all
+  cells. Column widths are fixed fractions; the date is left-aligned, numbers
+  right-aligned, monospace figures.
+- Columns now include cycles (`battery_cc`), so each row records the equivalent
+  cycle count at the time of the sample.
+- `CellsHistory` writes a sixth CSV field. Old files are migrated once: the
+  header is rewritten and the last row receives the current cycle count,
+  earlier rows get `—`.
+- Verified 2026-11-29 17:23: single row renders as
+  `29.11 17:19 | 2482 | 2472 | 4954 | 4302 | 91 | 1174` inside a full grid.
+
+## Stage 21 implementation (table styling)
+
+- Header row now has its own darker band (`#2C2F37`), bold grey titles centred
+  in their columns.
+- The whole table is drawn as a rounded card (`#23252C`, 14 dp radius) with the
+  grid clipped to the rounded shape, so it matches the other cards.
+- Data cells keep their alignment: date left, numbers right; row height 28 dp,
+  cell text 11.5 dp.
+- Verified 2026-11-29 17:26.
+
+## Stage 22 implementation (boot autostart)
+
+- `Prefs.wantRunning` remembers whether the monitor was running: set on every
+  service start, cleared by the "Стоп" action. A reboot restores the last
+  intent, not a hardcoded "always on".
+- `BootReceiver` listens for `BOOT_COMPLETED` and, if `wantRunning` is set:
+  - with root, calls `su -c am start-foreground-service` inside a background
+    thread (`goAsync`), so the start succeeds regardless of foreground-service
+    launch restrictions and without any prompt;
+  - without root, posts a notification on the `events` channel with a "start"
+    action; tapping it is a user-initiated start, which is always allowed.
+- Manifest: `RECEIVE_BOOT_COMPLETED` and a non-exported receiver.
+
+Verified 2026-11-29 17:34 by simulating the broadcast: with the service
+stopped, `am broadcast -a BOOT_COMPLETED -p io.github.wattmeter` brought it
+back (`ServiceRecord` 0 → 1, `isForeground=true`, notification restored).
+The no-root prompt path is code-reviewed only; a real reboot test is pending.
+
+## Stage 23 implementation (watchdog and diagnostics)
+
+- `WatchdogJob`: periodic `JobService`, 15 min, `setPersisted(true)`. It checks
+  `Prefs.watchdog` and `Prefs.wantRunning`, then whether `MonitorService.alive`;
+  if the monitor should run but does not, it calls `startForegroundService`
+  (allowed while the job runs) and falls back to a root start if that throws.
+- Settings: "Перезапускать при остановке" toggle (default on), diagnostics
+  lines (service state, last start, last watchdog restart) and an autostart
+  button (see stage 25; the first version pointed at the wrong activity).
+- `MonitorService` records `lastServiceStart`; the watchdog records
+  `lastWatchdog`.
+- No new permissions; no activity-recognition or exact-alarm tricks.
+
+Verified 2026-11-29 18:27: `dumpsys jobscheduler` shows job 1001, periodic
+15 min, persisted; after the install killed the service the job ran
+immediately and restored it (diagnostics: `сервіс: працює`, `запущено 18:27`,
+`перезапуск watchdog 18:27`). Re-verified at 18:42 with the service dead:
+turning the toggle back on scheduled the job, it ran at once, `last_watchdog`
+and `last_service_start` were updated and `MonitorService` came back as a
+foreground service with its notification.
+
+## Stage 24 implementation (runs from files)
+
+- `RunLoader`: rebuilds the last meaningful run of one mode from the session
+  CSVs of the last 7 days. Rows from different files are merged and sorted;
+  a run is a continuous block of one mode. The most recent run that spans at
+  least 2 % of charge wins; a degenerate top-up at 100 % is skipped.
+- `MainActivity` loads one charge run and one discharge run in a background
+  thread, refreshes them at most once a minute, merges live buffer points on
+  top of the stored run, and reloads the charts afterwards.
+- The charge chart uses the stored charge run instead of
+  `SessionStore.latestWith()`; the discharge chart merges `LiveDischarge` into
+  the stored run.
+- Empty discharge state: with logging off it says to enable discharge logging
+  instead of claiming there is simply no data.
+- Removed the temporary `DischargeRun` class; both modes share `RunLoader`.
+
+Verified 2026-11-29 17:44: after the process restart both charts show the
+previous real runs, not an empty buffer; a 100 → 100 % top-up no longer hides
+the previous normal discharge.
+
+## Stage 25 implementation (charger autostart, OPLUS shortcut)
+
+- `PowerReceiver` listens for `ACTION_POWER_CONNECTED` and starts
+  `MonitorService` when `Prefs.powerStart` is on (default on) and the service
+  is not alive. Root start is silent; without root it tries a direct
+  foreground start and falls back to the boot prompt notification. Disconnect
+  does nothing: the monitor keeps recording the discharge.
+- Settings: "Запускати при підключенні зарядки" checkbox, default on.
+- The OPLUS autostart activities are `exported` but guarded by
+  `android:permission="oplus.permission.OPLUS_COMPONENT_SAFE"`; a normal app
+  gets `SecurityException`, which is why the first shortcut silently landed on
+  the app-details page. The app now starts
+  `com.oplus.battery/...StartupAppListActivity` through `su -c am start`
+  (uid 0 passes), with direct intents as a fallback and, when neither works,
+  a dialog explaining the manual path instead of a dead end.
+- On this device autostart for `io.github.wattmeter` was off; it is now on
+  (first row of the disabled group, "Автозапуск при включении и в фоновом
+  режиме разрешен").
+- Fixed on the way: the in-app Stop button called `stopService()` and left
+  `want_running` true, so the watchdog would have restarted the monitor within
+  15 minutes. The button now sends `ACTION_STOP`, the same path as the
+  notification action, which clears the flag.
+
+Verified 2026-11-29 18:35: with no `MonitorService` record, sending
+`android.intent.action.ACTION_POWER_CONNECTED` to the package brought the
+service up as a foreground service. A physical cable test is still pending.
+The autostart button opens the real OPLUS "Автозапуск" list. A real reboot
+test of the boot receiver remains pending.
+
+Verified 2026-11-29 18:47: real cable test. After stopping from the in-app
+button (`want_running=false`, no `ServiceRecord`, watchdog last ran 18:42:37)
+the charger was plugged in; `last_service_start` became 18:47:26 and the
+service came back as a foreground service with its notification, while
+`last_watchdog` stayed at 18:42:37. So the start came from `PowerReceiver`,
+not from the watchdog.
+
+## Stage 26 implementation (retention and time format)
+
+- `Retention`: deletes only `files/sessions/*.csv` older than the configured
+  age. `files/history/` and `settings.xml` are never touched, and the file
+  being written (`SessionLog.activeFile()`) is always kept. Whole files are
+  removed, never trimmed.
+- Defaults: 30 days, stored as an integer; 0 means keep forever. Presets
+  30/60/90/180 days, "forever" and a custom value in days, clamped to
+  1–365.
+- Auto-cleanup runs at most once a day: from the 5 s service tick (cheap
+  preference check, deletion on a worker thread) and from `MainActivity`
+  on resume, so a stopped service does not block cleanup.
+- Settings card: "Зберігати записи: N днів", storage line
+  (`Now: X · sessions: N · oldest: date`) and "Очистити зараз". The manual
+  purge deletes every session except the current one and asks for
+  confirmation; the dialog warns that old charge/discharge charts will become
+  empty while health history and settings stay.
+- Charts reload after a manual purge: the cached run lists are cleared and
+  `RunLoader` re-reads the remaining files.
+- Time display now follows the system 12/24-hour preference via
+  `TimeFmt`/`DateFormat.getTimeFormat`: status line, watchdog diagnostics and
+  the history table. CSV rows keep fixed ISO timestamps plus `epoch_ms`, and
+  the app never parses displayed time strings, so AM/PM cannot corrupt data.
+
+Test fixtures created in the app directory (mtime set with `cp -p`):
+
+- `session-retention-old60.csv`, `old45`, `old31` — must be deleted at the
+  default 30 days;
+- `session-retention-keep29.csv`, `keep10` — must survive auto-cleanup;
+- `history/history-protect.csv` — must survive any cleanup.
+
+Dry run with `find -mtime +30` confirmed exactly the three old fixtures
+match, and the two history files are outside the scanned directory.
+
+Verified 2026-11-29 19:24 after the install: on the first launch the three old
+fixtures were gone, `keep29`/`keep10` and `history/history-protect.csv`
+remained. Settings showed `Зберігати записи: 30 днів`,
+`Зараз: 157 КБ · сесій: 24 · найстаріша: 31.10.2026`. The manual-clear dialog
+opened with the expected warning and was cancelled, data intact.
+
+## Stage 27 implementation (per-app language)
+
+- `res/xml/locales_config.xml` lists `en`, `ru`, `uk`; the manifest declares
+  `android:localeConfig="@xml/locales_config"`.
+- On Android 13+ the system App info screen shows "App languages" and applies
+  the choice to the app's resources; the activity is recreated, the foreground
+  service keeps running. No new permissions and no `LocaleManager` calls.
+- On Android 12 and below the system screen does not exist; the system-wide
+  language remains the only choice unless an in-app picker is added later.
+- `AppLocale` reads the configuration locale instead of `Locale.getDefault()`
+  for decimal separators, month names and size strings, so number formatting
+  follows the per-app language rather than the system one.
+- CSV timestamps stay `Locale.US` ISO and are never parsed from UI text.
+
+Verified 2026-11-29 19:24: the system App info screen shows "Мови програми";
+the list contains system default, Русский, Українська and the installed
+English variants. Selecting English switched the whole UI and number
+formatting to English; selecting "Системна за замовчуванням" restored
+Ukrainian and the decimal comma. `cmd locale get-app-locales` shows `[]`
+after the reset.
+
+The config was narrowed from `en` to `en-US` in the 19:29 build. The system
+picker still expands the English language into every installed regional
+variant (Australia, Ireland, New Zealand, UK, US), so a single "English" entry
+cannot be forced through `localeConfig`; all variants map to the default
+English resources and behave identically. Only a custom in-app picker could
+show exactly one entry.
+
+App name: the system App info header and the launcher label follow the
+**system** locale, not the per-app locale. With the system in Ukrainian the
+header stayed "Ватметр" even while the app language was English. The app name
+is now `Wattmeter` in all three resource sets (the localized names were
+removed), so the launcher label, App info header and in-app title stay Latin
+under any app or system language. The OPLUS autostart hints now mention
+"Wattmeter" as well.
+
+## Stage 28 implementation (launcher icon)
+
+The manifest had no `android:icon` at all, so the launcher showed the default
+Android robot. The icon now matches the in-app palette: dark tile `#111318`,
+lime `#A3E635` battery outline and terminal, orange `#FF8A00` bolt.
+
+- `drawable/ic_launcher_foreground.xml`: 108 × 108 vector, emblem fits the
+  66 dp adaptive safe circle (verified by cropping the central 72 dp and
+  masking it with a circle).
+- `mipmap-anydpi-v26/ic_launcher.xml`: adaptive icon, background
+  `@color/icon_bg`.
+- `mipmap-anydpi-v33/ic_launcher.xml`: same plus a white `monochrome`
+  drawable for Android 13 themed icons.
+- `mipmap-{m,h,xh,xxh,xxxh}dpi/ic_launcher.png`: legacy 48–192 px tiles
+  rendered from `icon/icon-legacy.svg` (not used on minSdk 29, kept as a
+  fallback for tools that ignore adaptive icons).
+- Manifest: `android:icon` and `android:roundIcon` point at
+  `@mipmap/ic_launcher`.
+- Source SVGs and previews stay in `icon/` as design notes, outside the APK.
+
+Preview checks: readable at 48 px, not clipped by a circular mask, corners
+inside the safe zone. Verified 2026-11-29 19:24 in the system App info header
+and the language picker: the dark tile, lime battery and orange bolt render
+correctly at the small header size.
+
+Build 94 KB, signed and installed; field test restarted at 19:42.
+
+## Stage 29 implementation (dark theme locked)
+
+- The system light theme exposed a hybrid: light window, dark hardcoded cards.
+  The activity theme is now `@android:style/Theme.DeviceDefault` (dark, with
+  action bar), so the app stays dark regardless of the system setting.
+- `.NoActionBar` was tried first and removed the "Wattmeter" title: it comes
+  from the action bar, not from the layout. The action-bar variant keeps it.
+- Status bar icons, dialogs, checkboxes and buttons now use the dark system
+  style consistently; cards, charts and the history table already matched.
+- A real light theme is deferred and recorded in the backlog: it needs the
+  hardcoded colors extracted into light/night resources and every tab
+  rechecked.
+
+Verified 2026-11-29 19:42 with the system set to light: all four tabs render
+dark, the title is back, and text/checkbox/button contrast matches the dark
+design.
+
+## Stage 30 implementation (copyright and repository link)
+
+- The settings footer shows `Wattmeter 0.1`, `© 2026 mrtaxi` and a clickable
+  `github.com/mrtaxi/wattmeter` link.
+- The link opens the repository through `Intent.ACTION_VIEW`; the link and URL
+  are resources marked `translatable="false"`.
+- Copyright appears in the app, `LICENSE` and `README.md`; the app name stays
+  `Wattmeter` in every locale.
+
+Verified on device: the footer renders and the link launches the browser.
+
+---
+
+## Field test (24 h, starts 2026-11-29)
+
+Development paused for a day-long run of the current build (0.1, stage 13).
+
+Setup before the run:
+
+- monitor started, root granted forever, battery-optimisation exemption
+  granted (`cmd deviceidle whitelist` shows the package);
+- enable "писати розряд у CSV": the discharge chart otherwise lives in RAM
+  and is lost if the process is killed or restarted.
+
+What the test should answer:
+
+1. Does ColorOS keep the foreground service alive through screen-off periods
+   and deep sleep on a normal day?
+2. Does the notification survive and keep updating?
+3. Do the charts stay readable with real multi-hour data?
+4. How many session files are produced, and does every plug start a new one?
+
+Known limits during the run:
+
+- the live discharge buffer holds 5000 points (~10 h at the observed update
+  rate); older points are dropped from the chart, while the CSV keeps them;
+- the discharge chart falls back to the **latest** session file only, so a new
+  plug rotates the file and the previous discharge curve stops being shown;
+- do not reinstall the app during the test: `pm install -r` kills the service.
+
+After the test: inspect `dumpsys activity services`, the notification record,
+`logcat` for kill/freeze entries, and the CSV files under
+`$APP_DATA/files/sessions/`.
+
+## Where things live
+
+```
+Project      $HOME/wattmeter
+APK          <project>/build/wattmeter-0.1.apk
+Package      io.github.wattmeter   versionName 0.1   versionCode 1
+SDK jar      $ANDROID_SDK/platforms/android-34/android.jar
+d8 (r8)      $ANDROID_SDK/r8.jar
+Keystore     outside the repository; path and password come from the
+             KEYSTORE and KS_PASS environment variables
+Probe tool   a local read-only sampler, not part of the repository
+Runs         local measurement dumps, not part of the repository
+App data     $APP_DATA/files/sessions/*.csv
+```
+
+Common commands:
+
+```
+bash build.sh
+su -c "pm install -r build/wattmeter-0.1.apk"
+su -c "am start -n io.github.wattmeter/.MainActivity"
+su -c "am start-foreground-service -n io.github.wattmeter/.MonitorService"
+su -c "am force-stop io.github.wattmeter"
+su -c "dumpsys activity services io.github.wattmeter"
+su -c "dumpsys notification --noredact | grep -A60 'pkg=io.github.wattmeter'"
+su -c "cmd deviceidle whitelist" | grep wattmeter
+```
+
+The app requests root once; the su manager dialog times out in ~8 s, so granting
+the package manually in the manager is the reliable path.
+
+## Build
+
+```
+bash build.sh
+```
+
+Toolchain (installed in Termux): `openjdk-17`/`openjdk-21`, `aapt2`,
+`apksigner`, `android.jar` (platform 34 ext12), `r8.jar` (d8).
+
+Layout: `../sdk/platform34/android-34-ext12/android.jar`, `../sdk/r8.jar`,
+the keystore path and password come from the `KEYSTORE` and `KS_PASS`
+environment variables; neither is stored in the script.
+
+Tests:
+
+```
+javac --release 8 -d tools/classes \
+    src/io/github/wattmeter/Snapshot.java \
+    src/io/github/wattmeter/PowerEngine.java tools/EngineTest.java
+java -cp tools/classes io.github.wattmeter.EngineTest ../run-9.csv
+```
+
+### Toolchain pitfalls (already solved)
+
+- Termux `aapt2` 16.0.0.4-4 crashed on missing protobuf/abseil symbols;
+  fixed by upgrading `abseil-cpp`, `libprotobuf`, `fmt`.
+- `aapt2 link -R res.zip` means "overlay" and fails with
+  "does not override an existing resource"; pass the zip positionally.
+- aapt2 rejects a string with more than one `%` unless it is declared
+  `formatted="false"` (hit by "charge from 10 % to 100 %").
+- Bash `$(<file 2>/dev/null)` silently returns empty; read line by line.
+- `dumpsys`/sysfs need root; `untrusted_app` cannot read `power_supply`
+  at all on this ROM.
+- `pkill -f pattern` also matches its own command line; use `[p]attern`.
+- `sleep` uses CLOCK_MONOTONIC, which stops during suspend: a 200 s sleep with
+  the screen off can last much longer. Hold a wake lock for timed tests.
+
+---
+
+## Publication (planned)
+
+The project will be published as a GitHub repository.
+
+- Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
+  `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
+- `README.md`: what it does, why stock apps report wrong wattage, screenshots,
+  build instructions, "root is optional" note.
+- License: GPL-3.0-only, copyright (C) 2026 mrtaxi.
+- Releases: attach a signed APK to a GitHub Release; the keystore and its
+  password stay out of the repository.
+- Never commit: the keystore, the Android SDK, `build/`, `*.csv` measurement
+  dumps, `work/` scratch files.
+- Play policy note: `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is restricted for
+  Play-distributed apps and needs a declaration. For GitHub releases it is
+  fine; mention this in the README.- This file is the sanitized engineering log; it documents the measurements
+  that justify the calibration model without local paths or credentials.
+
+## Localization
+
+Target UI languages: **Ukrainian, English, Russian**.
+
+- Default resources (`res/values/`) are English, so any unsupported locale
+  falls back to English.
+- `values-uk/` and `values-ru/` carry the translations.
+- User-facing strings that are currently hardcoded in Java (activity labels,
+  notification title pieces, mode names) must move into resources first.
+- Code, comments, commit messages and documentation stay English.
+- The test device runs a Ukrainian system locale, so the app should appear in
+  Ukrainian there; the system permission dialog already does.
+
+Implementation (done):
+
+- All UI strings moved from Java to resources: notification title/text,
+  channel name and description, mode names, SOH/port/VOOC lines, activity
+  labels, buttons, monitor states, battery-optimisation prompts, root toggle.
+- Units live in resources too (`Вт`/`W`, `мА·ч`/`mAh`/`мА·год`).
+- Numbers are formatted with the active locale, so Russian and Ukrainian show
+  a decimal comma (`13,0 Вт`) while English shows a dot.
+- Verified on the test device: the whole UI renders in Ukrainian.
+
+## Backlog
+
+- **Session storage growth — done in stage 26.** Default retention is 30 days
+  (presets 30/60/90/180, custom 1–365 days, or forever), plus a manual purge
+  that keeps only the current session. Measured ~1 MB/day at the current
+  write rate (one row per ~6 s), so 30 days is ~30 MB. No row-rate change was
+  made; discharge is still written densely.
+- **Which CSV the charts read — to discuss.** Today `SessionStore.latest()`
+  picks the newest file by modification time: the charge chart shows charging
+  rows from it, the discharge chart prefers the in-memory buffer and falls back
+  to the same file. Open question: should a chart read only the latest session,
+  or merge several (all charge sessions, all discharge rows, or a selected
+  session from a list)? Merging makes sessions comparable but mixes different
+  conditions (smart charging, cable, temperature) and hides which line is which.
+  Needs a decision before the history screen, because both features would share
+  the same reading layer.
+- **Chart composition: current session vs history — decision deferred.**
+  Key point: the current session is a time-axis chart; aggregation across
+  sessions is only meaningful as power-by-charge-level, because every session
+  has its own duration. Options:
+  A) two cards on the Charts tab — current session (time axis) plus history
+  P(SOC) with a period selector (all / 7 / 30 days);
+  B) two pairs (charge and discharge × current and history) — four charts,
+  needs scrolling and nested tabs;
+  C) a segmented "session / history" switch above one card.
+  History depends on session logging; without it the empty state must say so.
+  To be discussed after the field test.
+- **History screen (24 h / week)** (requested): a separate view, not a wider
+  session chart. Aggregate to 15-minute buckets, store energy per bucket in
+  its own file, draw bars of charged/discharged Wh, add a day/week toggle.
+  A 24 h window on the session chart would compress a 20-minute charge to one
+  pixel, so it needs aggregation rather than a stretched axis.
+- **Discharge chart source — done in stage 24.** The chart now rebuilds the
+  last meaningful run from 7 days of files, merges the live buffer and skips
+  runs shorter than 2 %. Open only the window length (7 days today) and
+  whether the charge chart should also fall back beyond 7 days.
+- Quick Settings tile.
+- **Light theme (requested, deferred).** The app is dark-only on purpose and
+  now forces `Theme.DeviceDefault`. A real light theme needs the hardcoded
+  colors in Java and drawables (`card_bg`, `pill_bg`, chart grids and labels,
+  status text) extracted into `values/colors.xml` plus `values-night/`, a
+  light card/text palette, light status-bar icons, and a check of all four
+  tabs, dialogs and the history table. Not started.
+- ETA to full based on the measured curve, not a linear extrapolation.
+- Optional rolling sparkline for the last 30–60 min, independent of sessions.
+
+---
+
+## Decisions
+
+- Package name stays neutral (`io.github.wattmeter`); VOOC/SuperVOOC are
+  trademarks and the engine is not protocol-specific.
+- Notification is the primary UI; the activity is secondary.
+- No AndroidX, no Kotlin, no Gradle: plain Java keeps the APK at ~17 KB and
+  the build at a few seconds on-device.
+- No custom `RemoteViews` in notifications: ColorOS restyles them.
