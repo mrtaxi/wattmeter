@@ -159,4 +159,10 @@
     <string name="copyright">© 2026 mrtaxi</string>
     <string name="repo_link" translatable="false">github.com/mrtaxi/wattmeter</string>
     <string name="repo_url" translatable="false">https://github.com/mrtaxi/wattmeter</string>
+
+    <string name="export_diagnostics">Export diagnostics</string>
+    <string name="diagnostics_collecting">Collecting diagnostics…</string>
+    <string name="diagnostics_failed">Could not create the diagnostics file</string>
+    <string name="diagnostics_subject">Wattmeter diagnostics</string>
+    <string name="diagnostics_hint">Attach this file to a device-support issue. It contains the model, build, battery values and settings; no serial numbers or session contents.</string>
 </resources>

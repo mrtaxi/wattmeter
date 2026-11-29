@@ -16,6 +16,9 @@ root; root only unlocks vendor health data.
 > as-is. It is not a universal battery calibration tool: vendor behaviour
 > varies, and only the device below has been tested.
 
+> **Built on the phone.** The whole app was developed, compiled and signed on
+> an Android phone in Termux — no desktop, no Android Studio, no Gradle.
+
 ## Tested on
 
 - **OnePlus Ace 2 Pro** (12/24 GB RAM), Android 14 (ColorOS 14),
@@ -177,9 +180,16 @@ they can contain identifiers.
 - OPLUS-specific values if present: `battery_soh`, `battery_fcc`,
   `design_capacity`, `battery_cc`, `voocchg_ing` under
   `/sys/class/oplus_chg/battery/`;
+- if rooted and the phone uses a bq28z610 gauge:
+  `dmesg | grep bq28z610_get_battery_bcc_parameters | tail -1`;
 - one charge and one discharge CSV session exported from the app;
 - a screenshot of the Now tab and what the stock battery screen shows;
 - charger model and wattage, cable, and whether the phone is 1S or 2S.
+
+The easiest route is **Settings → Export diagnostics** in the app. It writes a
+text file with the device/build strings, public and vendor battery values and
+the app settings, without serial numbers or session contents. Attach that file
+to the issue. The commands below are a fallback.
 
 Collecting the values (run in Termux; some files need root):
 
@@ -205,8 +215,9 @@ Redact serial numbers, IMEI/MEID, Android ID, advertising ID, MAC/IP, email,
 phone number and location. Send only the files above; do not attach a full
 `dumpsys` or `logcat`.
 
-A sanitized "Export diagnostics" action in the app is being considered; until
-then the commands above are the manual route.
+The exported file contains the same fields as the list above. Review it before
+attaching; it never includes session contents or identifiers, but it does show
+your exact model and build.
 
 ## License
 

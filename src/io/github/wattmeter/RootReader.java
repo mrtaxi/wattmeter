@@ -128,6 +128,35 @@ final class RootReader {
         return false;
     }
 
+    /**
+     * Raw battery/charger files for a support report. Deliberately avoids
+     * uevent files, which may contain a battery serial number.
+     */
+    static String rawDiagnostics() {
+        String script = ""
+                + "echo '[battery]';"
+                + "for f in current_now voltage_now charge_counter charge_full"
+                + " charge_full_design cycle_count status temp technology health; do "
+                + "printf '%s=' \"$f\";"
+                + "cat " + PS + "/battery/$f 2>/dev/null || echo n/a; done;"
+                + "echo '[usb]';"
+                + "for f in voltage_now current_now online voltage_max; do "
+                + "printf '%s=' \"$f\";"
+                + "cat " + PS + "/usb/$f 2>/dev/null || echo n/a; done;"
+                + "echo '[oplus]';"
+                + "for f in battery_soh battery_fcc design_capacity battery_cc voocchg_ing; do "
+                + "printf '%s=' \"$f\";"
+                + "cat " + OP + "/battery/$f 2>/dev/null || echo n/a; done;"
+                + "echo '[dmesg]';"
+                + "dmesg 2>/dev/null"
+                + " | grep 'bq28z610_get_battery_bcc_parameters' | tail -1;";
+        try {
+            return String.join("\n", exec(script));
+        } catch (Exception e) {
+            return "root diagnostics unavailable: " + e;
+        }
+    }
+
     private static List<String> exec(String script) throws Exception {
         String[] candidates = {"su", "/system/bin/su", "/debug_ramdisk/su", "/system/xbin/su"};
         Exception last = null;

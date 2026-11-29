@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.wattmeter"
-    android:versionCode="1"
-    android:versionName="0.1">
+    android:versionCode="2"
+    android:versionName="0.2">
 
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
 
@@ -45,6 +45,12 @@
         <provider
             android:name=".CsvProvider"
             android:authorities="io.github.wattmeter.csv"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <provider
+            android:name=".DiagnosticsProvider"
+            android:authorities="io.github.wattmeter.diagnostics"
             android:exported="false"
             android:grantUriPermissions="true" />
 

@@ -1,0 +1,146 @@
+package io.github.wattmeter;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageInfo;
+import android.os.BatteryManager;
+import android.os.Build;
+
+import java.io.File;
+import java.io.FileWriter;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Builds a sanitized diagnostics report for device-support requests.
+ * It contains device/build strings, public battery values, optional vendor
+ * values and app settings. It never includes serial numbers, IMEI, Android ID,
+ * MAC addresses or session contents.
+ */
+final class Diagnostics {
+
+    private Diagnostics() {
+    }
+
+    static String build(Context c) {
+        StringBuilder sb = new StringBuilder(4096);
+        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US);
+        sb.append("Wattmeter diagnostics\n");
+        sb.append("# no serial numbers, IMEI, Android ID, MAC or session contents\n");
+        sb.append("generated=").append(iso.format(new Date())).append('\n');
+
+        try {
+            PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            sb.append("app.version=").append(pi.versionName)
+                    .append(" (").append(pi.versionCode).append(")\n");
+        } catch (Exception e) {
+            sb.append("app.version=unknown\n");
+        }
+        sb.append("app.package=").append(c.getPackageName()).append('\n');
+
+        sb.append("device.manufacturer=").append(nullSafe(Build.MANUFACTURER)).append('\n');
+        sb.append("device.model=").append(nullSafe(Build.MODEL)).append('\n');
+        sb.append("device.device=").append(nullSafe(Build.DEVICE)).append('\n');
+        sb.append("device.product=").append(nullSafe(Build.PRODUCT)).append('\n');
+        sb.append("build.release=").append(nullSafe(Build.VERSION.RELEASE)).append('\n');
+        sb.append("build.sdk=").append(Build.VERSION.SDK_INT).append('\n');
+        sb.append("build.display=").append(nullSafe(Build.DISPLAY)).append('\n');
+        sb.append("build.fingerprint=").append(nullSafe(Build.FINGERPRINT)).append('\n');
+        sb.append("build.security_patch=").append(nullSafe(Build.VERSION.SECURITY_PATCH)).append('\n');
+
+        Intent b = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (b != null) {
+            append(sb, "battery.level", b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1));
+            append(sb, "battery.scale", b.getIntExtra(BatteryManager.EXTRA_SCALE, -1));
+            append(sb, "battery.voltage_mv", b.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1));
+            append(sb, "battery.temp_tenths_c", b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1));
+            append(sb, "battery.status", b.getIntExtra(BatteryManager.EXTRA_STATUS, -1));
+            append(sb, "battery.plugged", b.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1));
+            append(sb, "battery.health", b.getIntExtra(BatteryManager.EXTRA_HEALTH, -1));
+            sb.append("battery.technology=")
+                    .append(nullSafe(b.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY))).append('\n');
+        }
+
+        BatteryManager bm = c.getSystemService(BatteryManager.class);
+        if (bm != null) {
+            append(sb, "battery.charge_counter",
+                    bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER));
+            append(sb, "battery.current_now",
+                    bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW));
+            append(sb, "battery.capacity",
+                    bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY));
+        }
+
+        boolean root = RootReader.canRoot();
+        sb.append("root.app_enabled=").append(Prefs.rootEnabled(c)).append('\n');
+        sb.append("root.su_available=").append(root).append('\n');
+
+        if (root) {
+            RootReader.Vendor v = RootReader.read();
+            sb.append("\n[vendor]\n");
+            sb.append("ok=").append(v.ok).append('\n');
+            append(sb, "soh", v.soh);
+            append(sb, "fcc", v.fcc);
+            append(sb, "design", v.design);
+            append(sb, "cycles", v.cycles);
+            append(sb, "vooc", v.vooc);
+            append(sb, "fast_type", v.fastType);
+            append(sb, "bus_mv", v.busMv);
+            append(sb, "charger_mv", v.chargerMv);
+            append(sb, "qmax1", v.qmax1);
+            append(sb, "qmax2", v.qmax2);
+            append(sb, "cell1_mv", v.cell1Mv);
+            append(sb, "cell2_mv", v.cell2Mv);
+            append(sb, "sample_age_s", v.ageSec);
+            if (v.error != null) sb.append("error=").append(v.error).append('\n');
+
+            sb.append('\n').append(RootReader.rawDiagnostics()).append('\n');
+        }
+
+        sb.append("\n[settings]\n");
+        sb.append("fixed_scale=").append(Prefs.fixedScale(c)).append('\n');
+        sb.append("log_discharge=").append(Prefs.logDischarge(c)).append('\n');
+        sb.append("watchdog=").append(Prefs.watchdog(c)).append('\n');
+        sb.append("power_start=").append(Prefs.powerStart(c)).append('\n');
+        sb.append("want_running=").append(Prefs.wantRunning(c)).append('\n');
+        sb.append("retention_days=").append(Prefs.retentionDays(c)).append('\n');
+        append(sb, "last_cleanup", Prefs.lastCleanup(c));
+        append(sb, "last_service_start", Prefs.lastServiceStart(c));
+        append(sb, "last_watchdog", Prefs.lastWatchdog(c));
+
+        Retention.Stats st = Retention.stats(c);
+        sb.append("\n[sessions]\n");
+        append(sb, "files", st.files);
+        append(sb, "bytes", st.bytes);
+        append(sb, "oldest_ms", st.oldestMs);
+
+        sb.append("\n[service]\n");
+        sb.append("alive=").append(MonitorService.alive).append('\n');
+        return sb.toString();
+    }
+
+    static File write(Context c, String text) {
+        File dir = new File(c.getFilesDir(), "diagnostics");
+        if (!dir.exists() && !dir.mkdirs()) return null;
+        String name = "wattmeter-diagnostics-"
+                + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date())
+                + ".txt";
+        File f = new File(dir, name);
+        try (FileWriter w = new FileWriter(f)) {
+            w.write(text);
+        } catch (Exception e) {
+            return null;
+        }
+        return f;
+    }
+
+    private static void append(StringBuilder sb, String key, long value) {
+        sb.append(key).append('=').append(value).append('\n');
+    }
+
+    private static String nullSafe(String s) {
+        return s == null ? "" : s;
+    }
+}

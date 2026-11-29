@@ -49,9 +49,10 @@ Keep this file updated after every milestone.
 | 28 | Launcher icon: adaptive battery + bolt, monochrome, legacy PNGs | done, verified on device |
 | 29 | Dark theme locked; light theme added to backlog | done, verified on device |
 | 30 | In-app copyright and repository link | done, verified on device |
-| Field test | 24 h run of build 0.1 on the device | restarted 2026-11-29 20:11 |
+| 31 | Diagnostics export for device support | done, verified on device |
+| Field test | 24 h run of build 0.2 on the device | restarted 2026-11-29 20:34 |
 
-APK: `build/wattmeter-0.1.apk`, 98 KB, signed V3, package
+APK: `build/wattmeter-0.2.apk`, 103 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -60,7 +61,7 @@ APK: `build/wattmeter-0.1.apk`, 98 KB, signed V3, package
 
 | | |
 |---|---|
-| Device | OnePlus Ace 2 Pro (12/24 GB RAM) |
+| Device | OnePlus Ace 2 Pro (24 GB RAM / 1 TB) |
 | ROM | ColorOS 14 / Android 14 (API 34) |
 | Platform | `kalama` (Snapdragon 8 Gen 2), props spoofed as Pixel |
 | Battery | 5000 mAh design, FCC 4302 mAh, SOH 91 %, 1171 cycles |
@@ -824,6 +825,26 @@ design.
   `Wattmeter` in every locale.
 
 Verified on device: the footer renders and the link launches the browser.
+
+## Stage 31 implementation (diagnostics export)
+
+- Settings now has an "Export diagnostics" button and a privacy hint. It
+  builds a text file in `files/diagnostics/` and opens the system share sheet.
+- `Diagnostics` collects the app version/package, `Build` model/device/product/
+  release/sdk/display/fingerprint/security patch, battery intent extras,
+  `BatteryManager` properties, root status, vendor values, raw battery/USB/
+  OPLUS sysfs values, the bq28z610 dmesg line, app settings, session stats and
+  service state.
+- `RootReader.rawDiagnostics()` deliberately avoids `uevent` (which may carry a
+  battery serial) and reads only the named files.
+- `DiagnosticsProvider` (`io.github.wattmeter.diagnostics`) serves the file as
+  `text/plain` with a read grant; no storage permission is needed.
+- No serial numbers, IMEI, Android ID, MAC addresses or session contents.
+- Version bumped to 0.2 (versionCode 2); the settings footer now reads the
+  package version instead of a hardcoded string.
+- Verified: the chooser opens, the file is ~1.5 KB, `app.version=0.2 (2)`,
+  vendor values are present and no identifiers were found.
+
 
 ---
 

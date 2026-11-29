@@ -611,6 +611,23 @@ public class MainActivity extends Activity {
         diagView.setPadding(0, dp(8), 0, dp(10));
         card.addView(diagView);
 
+        Button diagnosticsButton = new Button(this);
+        diagnosticsButton.setText(R.string.export_diagnostics);
+        diagnosticsButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                exportDiagnostics();
+            }
+        });
+        card.addView(diagnosticsButton);
+
+        TextView diagnosticsHint = new TextView(this);
+        diagnosticsHint.setTextSize(11f);
+        diagnosticsHint.setTextColor(0xFF6E6E72);
+        diagnosticsHint.setPadding(dp(4), dp(2), 0, dp(10));
+        diagnosticsHint.setText(R.string.diagnostics_hint);
+        card.addView(diagnosticsHint);
+
         autostartButton = new Button(this);
         autostartButton.setText(R.string.autostart_button);
         autostartButton.setOnClickListener(new View.OnClickListener() {
@@ -643,7 +660,7 @@ public class MainActivity extends Activity {
         version.setTextSize(11f);
         version.setTextColor(0xFF6E6E72);
         version.setPadding(dp(4), 0, 0, 0);
-        version.setText(getString(R.string.version_line, "0.1")
+        version.setText(getString(R.string.version_line, appVersionName())
                 + "\n" + getString(R.string.copyright));
         root.addView(version);
 
@@ -1105,6 +1122,43 @@ public class MainActivity extends Activity {
                 .append(wd > 0 ? TimeFmt.time(this, wd)
                         : getString(R.string.diag_never));
         diagView.setText(sb.toString());
+    }
+
+    private void exportDiagnostics() {
+        Toast.makeText(this, R.string.diagnostics_collecting, Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final File f = Diagnostics.write(MainActivity.this,
+                        Diagnostics.build(MainActivity.this));
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (f == null) {
+                            Toast.makeText(MainActivity.this,
+                                    R.string.diagnostics_failed, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        Intent send = new Intent(Intent.ACTION_SEND)
+                                .setType("text/plain")
+                                .putExtra(Intent.EXTRA_STREAM, DiagnosticsProvider.uriFor(f))
+                                .putExtra(Intent.EXTRA_SUBJECT,
+                                        getString(R.string.diagnostics_subject))
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(send,
+                                getString(R.string.export_diagnostics)));
+                    }
+                });
+            }
+        }, "diagnostics").start();
+    }
+
+    private String appVersionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
     }
 
     private void openAutostart() {

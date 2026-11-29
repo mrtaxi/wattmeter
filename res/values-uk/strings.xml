@@ -152,4 +152,10 @@
     <string name="clear_done">Видалено файлів: %d</string>
     <string name="unit_kb">КБ</string>
     <string name="unit_mb">МБ</string>
+
+    <string name="export_diagnostics">Експорт діагностики</string>
+    <string name="diagnostics_collecting">Збираю діагностику…</string>
+    <string name="diagnostics_failed">Не вдалося створити файл діагностики</string>
+    <string name="diagnostics_subject">Діагностика Wattmeter</string>
+    <string name="diagnostics_hint">Додайте цей файл до issue про підтримку пристрою. У ньому модель, збірка, значення батареї та налаштування; без серійників і вмісту сесій.</string>
 </resources>
