@@ -52,6 +52,7 @@ your phone added.
 - foreground service with a notification, a JobScheduler watchdog, boot
   restore and start-on-charger;
 - English, Russian and Ukrainian UI; Android 13+ per-app language picker;
+- a sanitized diagnostics export for device-support requests;
 - no `INTERNET` permission: all data stays on the device.
 
 ### Root: what works without it
