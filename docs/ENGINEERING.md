@@ -940,8 +940,15 @@ Read-only check on the Ace 2 Pro for the metrics proposed in the ACol review:
   capacity ratio separately.
 - Public `cycle_count=5` versus vendor `battery_cc=1174`; they must be labelled
   separately if both are exposed.
-- USB was offline, so input voltage, target current and the charge-type map
-  remain untested until the charger is connected.
+- Charging probe: `usb.online=1`, `usb.voltage_now=8.666 V`,
+  `usb.current_now=0` (unreliable), `usb.voltage_max=5 V` (stale),
+  `input_current_limit=2 A`. `battery/current_now=-3085` and
+  `bcc_parms[8]=-2918` (mA basis), cells 4319/4314 mV, temperature 30.7 C;
+  `battery_rm=2922` mAh matches `charge_counter=2922000`.
+- `battery_log.charge_type=5` (USB Type-C in the ACol map),
+  `fast_chg_type=6`, `usb/type=USB_DCP`, `voocchg_ing=1`,
+  `fast_charge=1`. `voocchg_ing` alone is not proof of VOOC; the current UI
+  would label this charger "VOOC", which is misleading.
 
 ## Field test (24 h, starts 2026-11-29)
 
@@ -1207,7 +1214,8 @@ From the ACol-Battery review (ideas only; no code copied):
   target input current (`WIRED_ICL`/`WIRED_FCC`, `VOOC_CURR`, `PPS_CURR`,
   `UFCS_CURR`) and map `battery_log_content.charge_type` (SDP, DCP, CDP, ACA,
   Type-C, PD, PD DRP, PPS, PD SDP, Apple, QC2, QC3, VOOC, SUPERVOOC, UFCS).
-  Read-only.
+  Do not infer VOOC from `voocchg_ing` alone: it is 1 on a USB-DCP/Type-C
+  charger too. Read-only.
 - **Public cycle count.** Use `BatteryManager.EXTRA_CYCLE_COUNT` where Android
   provides it (14+) before falling back to the root `cycle_count` node.
 - **SOH/FCC compensation probe.** Read
