@@ -50,6 +50,7 @@ Keep this file updated after every milestone.
 | 29 | Dark theme locked; light theme added to backlog | done, verified on device |
 | 30 | In-app copyright and repository link | done, verified on device |
 | 31 | Diagnostics export for device support | done, verified on device |
+| 32 | Weekly repository stats, self-hosted badges, Pages dashboard | done, verified on GitHub |
 | Field test | 24 h run of build 0.2 on the device | restarted 2026-11-29 20:34 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -851,6 +852,32 @@ Verified on device: the footer renders and the link launches the browser.
 
 
 ---
+
+## Stage 32 implementation (repository statistics)
+
+- `tools/collect_stats.py` (Python standard library) collects public GitHub
+  data: stars, forks, watchers, open issues/PRs, release assets and download
+  counts, and commit activity. If `/stats/commit_activity` is still being
+  computed, it falls back to counting commits from the commits API into
+  Monday-based UTC weeks.
+- Writes `docs/stats.json` (weekly snapshots plus current releases/activity),
+  `docs/STATS.md`, and self-hosted SVG badges in `docs/badges/` (stars, forks,
+  issues, downloads, release). No Shields.io.
+- `.github/workflows/stats.yml` runs weekly (Monday 03:00 UTC) and on
+  `workflow_dispatch`, uses `GITHUB_TOKEN` with `contents: write`, and commits
+  the snapshot to `main/docs` with `[skip ci]`. No PAT and no traffic data.
+- `docs/index.html` is a Chart.js dashboard; Chart.js 4.4.9 is vendored at
+  `docs/vendor/chart.umd.js` with its MIT license, so there are no external
+  requests. It shows downloads, stars/forks, commits per week and releases.
+- GitHub Pages is enabled from `main` `/docs` at
+  <https://mrtaxi.github.io/wattmeter/>. The personal site
+  <https://mrtaxi.github.io/> is served from `mrtaxi/mrtaxi.github.io` and is
+  untouched: that repo has no `wattmeter` path, and both the root and the
+  project page return 200.
+- README has the badge row and links to the dashboard and weekly table.
+- Verified: workflow run 46305992410 succeeded and committed the first
+  snapshot; the page, `stats.json`, Chart.js and badges are reachable; the
+  portfolio root still shows its own page ("Max · DevOps Engineer").
 
 ## Field test (24 h, starts 2026-11-29)
 
