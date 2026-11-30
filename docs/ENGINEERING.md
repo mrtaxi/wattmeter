@@ -60,7 +60,7 @@ Keep this file updated after every milestone.
 | Field test | 24 h run of build 0.6 on the device | restarted 2026-11-30 10:10 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.apk`, 106 KB, signed V3, package
+APK: `build/wattmeter-0.6.1.apk`, 106 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1190,10 +1190,11 @@ java -cp tools/classes io.github.wattmeter.EngineTest ../run-9.csv
 
 Public repository: <https://github.com/mrtaxi/wattmeter>
 
-Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6-beta1>
-(APK `wattmeter-0.6.apk`, 107,923 bytes, SHA-256
-`07b33d072f0bbaa34a8657b12d6d433d91e9cbb89291bd01df3d849dfaa08223`).
-Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.5-beta1>,
+Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.1-beta1>
+(APK `wattmeter-0.6.1.apk`, 107,923 bytes, SHA-256
+`e7366402ace29c406474ea5a0df2a2e92f61f08ca5f366cb42c607f45e976b4d`).
+Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.5-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.4-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.3.1-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.3-beta1>,
