@@ -977,26 +977,45 @@ Read-only check on the Ace 2 Pro for the metrics proposed in the ACol review:
 
 ## Stage 36 implementation (persisted calibration)
 
-The engine kept its two factors in memory only, and the service and the
-activity each own an instance. Every service restart (boot, watchdog, charger
-connect) therefore fell back to the provisional defaults for the first window,
-and the screen and the notification could show different numbers.
+**Problem.** `PowerEngine` kept its two calibration factors only in memory,
+and the service and the activity each create their own engine. After any
+service restart (reboot, watchdog, charger plugged in) the first 60-180 s
+were provisional, and while the app was open the screen and the notification
+could show different numbers.
 
-- `PowerEngine.restore()` accepts a stored factor per mode, but only a positive
-  value inside the plausible range (1e-7 to 0.1 A per raw unit); anything else
-  leaves the default and the engine calibrates from scratch. The range lives in
-  one `plausibleFactor()` helper shared with the calibration itself, so the two
-  checks cannot drift apart.
-- `CalibrationStore` keeps the two factors as strings in the `settings`
-  preferences (a float would lose too much precision near 1e-6), seeds both
-  engines at creation, and saves from the service tick, on service destroy and
-  on activity pause.
-- A factor is written only while it is calibrated, so opening the app briefly
-  can never downgrade a good value captured by the service.
-- The `≈` marker now appears only on a device that has never been calibrated;
-  after the first real calibration it survives restarts.
-- The coefficient line (Now tab and notification) shows the window length only
-  once a new window has formed, because a restored factor is valid immediately.
+**What changed.**
+
+| File | Change |
+|---|---|
+| `PowerEngine.java` | `restore()` takes stored factors; `plausibleFactor()` is shared by restore and by calibration, so the accepted range (1e-7 to 0.1 A per raw unit) cannot drift apart |
+| `CalibrationStore.java` (new) | reads and writes the two factors in the `settings` preferences as strings, under `factor_charging` and `factor_discharging` (a float is too coarse near 1e-6) |
+| `MonitorService.java` | loads the factors in `onCreate`; saves them on the 5 s tick and in `onDestroy` |
+| `MainActivity.java` | same: loads in `onCreate`, saves in `onPause` |
+| `Notify.java` | the coefficient line shows the window length only after a new window exists, because a restored factor is valid immediately |
+
+**Behaviour now.**
+
+- A device that has never calibrated still shows `≈` and calibrates as before.
+- After the first real calibration the factors survive restarts: power is
+  shown without `≈` from the first sample, and the notification matches the
+  screen.
+- Only a calibrated factor is written, so opening the app for a few seconds
+  can never overwrite a good value captured by the service.
+
+**How to check on the device.**
+
+1. Run the monitor until the Now tab shows a coefficient instead of `≈`.
+2. Stop the service, or reboot the phone.
+3. Start it again: power appears without `≈` right away.
+4. Settings -> Export diagnostics: `factor_charging` is about 0.0020 and
+   `calibrated_charging=true` from the first sample; `window_s` starts at 0
+   and grows.
+
+**Limits.** The stored factor assumes the same raw `CURRENT_NOW` unit as the
+session that produced it. That is fixed per device; if a vendor ever changes
+it, the first values can be wrong until the next calibration window replaces
+the factor (60-180 s). No new permissions or dependencies.
+
 - Version 0.5 (versionCode 6).
 
 ## Field test (24 h, starts 2026-11-29)
