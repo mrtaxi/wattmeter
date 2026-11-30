@@ -981,8 +981,8 @@ Read-only check on the Ace 2 Pro for the metrics proposed in the ACol review:
 
 **Problem.** `PowerEngine` kept its two calibration factors only in memory,
 and the service and the activity each create their own engine. After any
-service restart (reboot, watchdog, charger plugged in) the first 60-180 s
-were provisional, and while the app was open the screen and the notification
+service restart (reboot, watchdog, charger plugged in) the first window
+was provisional (at least 60–180 s; longer at very low current), and while the app was open the screen and the notification
 could show different numbers.
 
 **What changed.**
@@ -1017,7 +1017,8 @@ could show different numbers.
 **Limits.** The stored factor assumes the same raw `CURRENT_NOW` unit as the
 session that produced it. That is fixed per device; if a vendor ever changes
 it, the first values can be wrong until the next calibration window replaces
-the factor (60-180 s). No new permissions or dependencies.
+the factor (at least 60–180 s; longer at very low current). No new
+permissions or dependencies.
 
 - Version 0.5 (versionCode 6).
 
@@ -1088,10 +1089,16 @@ string, which almost never happened.
 ### Mode-specific `≈`
 
 A restored factor only covers the mode that produced it. If the charging
-factor has never been saved, the app still shows `≈` while charging for the
-first 60–180 s until that mode calibrates. 0.6.1 only throttles persistence; it
-does not create a factor. The first calibration is written immediately; later
-changes are written only when they exceed 1 %.
+factor has never been saved, the app still shows `≈` while charging until that
+mode calibrates. Calibration needs a window of at least 60–180 s **and** four
+counter steps inside it; at very low current the counter may not step four
+times, so the marker can stay until the load rises. 0.6.1 only throttles
+persistence; it does not create a factor.
+
+The first calibration is written on the next save: within 5 s while the
+service is running, or when the Activity is paused / the service stops. A
+force-stop before any save can lose it. Later changes are written only when
+they exceed 1 %.
 
 
 ## Field test (24 h, starts 2026-11-29)
