@@ -61,7 +61,7 @@ Keep this file updated after every milestone.
 | 40 | Trusted default unit on discharge only | done, unit-tested; Ace 2 Pro + OnePlus 7 verified |
 | 41 | Shared session CSV row parser and CSV tests | done, CI |
 | 42 | Session series starts at the first plotted row | done, local harness; Ace 2 Pro verified; OnePlus 7 pending |
-| 43 | Chart line breaks at data gaps | done, unit-tested; Ace 2 Pro verified; OnePlus 7 gap check pending |
+| 43 | Chart line breaks at data gaps | done, verified on Ace 2 Pro and OnePlus 7 |
 | Field test | 24 h run of build 0.6.5 on the device | restarted 2026-11-30 14:19 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1259,7 +1259,8 @@ floor, a 1.4 min reboot gap in a dense series, the relative sparse threshold,
 stride, duplicate timestamps and null/empty input (11 checks). All three
 offline suites pass (23 + 16 + 11); CI runs them. The signed APK was installed
 over 0.6.4 on the Ace 2 Pro: versionCode 12, factors restored, both charts
-render normally. The OnePlus 7 reboot-gap check is pending the next install.
+render normally. On the OnePlus 7 the reboot gap now renders as two separate
+line segments, with the power bars still empty in the interval.
 
 ## Field test (24 h, latest run 0.6.5, started 2026-11-30 14:19)
 
