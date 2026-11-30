@@ -1157,6 +1157,13 @@ the chart displayed a value that was off until charging calibrated.
   trusted as before.
 - Version 0.6.3 (versionCode 10).
 
+**Verification.** The offline test covers a fresh engine, microamp discharge
+and charge defaults, a calibrated charge, milliamp modes, a mode switch and
+the 20 000 raw-unit threshold; all 13 cases pass. The signed APK was installed
+over 0.6.2 on the Ace 2 Pro: versionCode 10, calibration factors preserved,
+and calibrated discharge rows still carry `trusted=1`. The OnePlus 7 check is
+pending.
+
 **Limits.** A charge session that never calibrates (very low current, no four
 counter steps in the window) keeps its rows out of the chart. This is
 deliberate: on a pump device those rows cannot be proven correct. The live
