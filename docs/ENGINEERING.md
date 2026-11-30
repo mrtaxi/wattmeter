@@ -631,7 +631,9 @@ Verified 2026-11-29 17:19: the first row appeared immediately
 Verified 2026-11-29 17:34 by simulating the broadcast: with the service
 stopped, `am broadcast -a BOOT_COMPLETED -p io.github.wattmeter` brought it
 back (`ServiceRecord` 0 → 1, `isForeground=true`, notification restored).
-The no-root prompt path is code-reviewed only; a real reboot test is pending.
+A real reboot on the no-root OnePlus 7 restored the monitor. The persisted
+watchdog from Stage 23 is a plausible path; the boot-prompt path itself was
+not isolated.
 
 ## Stage 23 implementation (watchdog and diagnostics)
 
@@ -1489,6 +1491,10 @@ Open items, in rough order:
 - **ETA to full** based on the measured curve, not a linear extrapolation.
 - **Optional rolling sparkline** for the last 30–60 min, independent of
   sessions.
+- **Chart gaps.** A reboot or service stop leaves a real no-data interval.
+  Power bars are already empty there, but the level line is drawn across it,
+  which can look like a continuous measurement. Break the line when the time
+  gap exceeds a few sample intervals.
 
 - **Single source of power state.** Make the service the only owner of
   `PowerEngine` and publish an immutable snapshot (power, current, factor,
