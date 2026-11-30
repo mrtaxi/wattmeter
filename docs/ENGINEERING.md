@@ -1339,10 +1339,11 @@ recorded-CSV replay harness stays local and is not part of the repository.
 
 Public repository: <https://github.com/mrtaxi/wattmeter>
 
-Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.3-beta1>
-(APK `wattmeter-0.6.3.apk`, 107,923 bytes, SHA-256
-`5d2a1c2a4b795cc79d4e7ae25228e2d1f215c87f9c277057d911bc6d316f8edf`).
-Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.2-beta1>,
+Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.4-beta1>
+(APK `wattmeter-0.6.4.apk`, 107,923 bytes, SHA-256
+`2cf5e93aa9c77297accd631aba62023606c2e473253d80f4ecf6a0e630a08f60`).
+Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.3-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.2-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.1-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.5-beta1>,
