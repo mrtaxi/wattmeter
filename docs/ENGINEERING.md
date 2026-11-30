@@ -57,8 +57,8 @@ Keep this file updated after every milestone.
 | 36 | Persisted per-mode calibration across restarts | done, verified on device |
 | 37 | Live calibration sync between service and Activity | built, fresh-start verified |
 | 38 | Calibration persistence throttle, doc wording | done, verified on device |
-| 39 | Trusted power rows in CSV and charts | pending device check |
-| Field test | 24 h run of build 0.6.1 on the device | restarted 2026-11-30 10:49 |
+| 39 | Trusted power rows in CSV and charts | done, verified on Ace 2 Pro; OnePlus 7 check pending |
+| Field test | 24 h run of build 0.6.2 on the device | restarted 2026-11-30 11:55 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.6.2.apk`, 107 KB, signed V3, package
