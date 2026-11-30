@@ -92,7 +92,7 @@ public class MainActivity extends Activity {
     private Button shareButton;
 
     // settings
-    private CheckBox rootBox;
+    private Button rootButton;
     private CheckBox fixedBox;
     private CheckBox logDischargeBox;
     private Button retentionButton;
@@ -522,17 +522,18 @@ public class MainActivity extends Activity {
         });
     }
 
-    private View buildSettingsTab() {        LinearLayout root = column();
+    private View buildSettingsTab() {
+        LinearLayout root = column();
         LinearLayout card = card();
 
-        rootBox = new CheckBox(this);
-        rootBox.setText(R.string.root_toggle);
-        rootBox.setChecked(Prefs.rootEnabled(this));
-        rootBox.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        rootButton = new Button(this);
+        rootButton.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Prefs.setRootEnabled(MainActivity.this, isChecked);
-                if (isChecked) {
+            public void onClick(View v) {
+                boolean enabled = !Prefs.rootEnabled(MainActivity.this);
+                Prefs.setRootEnabled(MainActivity.this, enabled);
+                updateRootButton();
+                if (enabled) {
                     readVendor();
                 } else {
                     vendor = null;
@@ -540,7 +541,8 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        card.addView(rootBox);
+        updateRootButton();
+        card.addView(rootButton);
 
         TextView rootHint = new TextView(this);
         rootHint.setTextSize(12f);
@@ -1122,6 +1124,12 @@ public class MainActivity extends Activity {
         stopButton.setEnabled(on);
         refreshBatteryExemption();
         updateDiagnostics();
+    }
+
+    private void updateRootButton() {
+        if (rootButton == null) return;
+        rootButton.setText(Prefs.rootEnabled(this)
+                ? R.string.root_on : R.string.root_off);
     }
 
     private void refreshBatteryExemption() {

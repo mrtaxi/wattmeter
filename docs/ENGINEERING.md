@@ -62,10 +62,11 @@ Keep this file updated after every milestone.
 | 41 | Shared session CSV row parser and CSV tests | done, CI |
 | 42 | Session series starts at the first plotted row | done, local harness; Ace 2 Pro verified; OnePlus 7 pending |
 | 43 | Chart line breaks at data gaps | done, verified on Ace 2 Pro and OnePlus 7 |
+| 44 | Root toggle as a full-width button | built, device check pending |
 | Field test | 24 h run of build 0.6.5 on the Ace 2 Pro | running since 2026-11-30 14:19, no anomalies |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.5.apk`, 107 KB, signed V3, package
+APK: `build/wattmeter-0.6.6.apk`, 112 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1262,6 +1263,26 @@ over 0.6.4 on the Ace 2 Pro: versionCode 12, factors restored, both charts
 render normally. On the OnePlus 7 the reboot gap now renders as two separate
 line segments, with the power bars still empty in the interval.
 
+## Stage 44 implementation (root toggle as a button)
+
+**Problem.** The root switch was the only `CheckBox` above its hint, while the
+other settings on the tab are full-width buttons (Export diagnostics, Clear
+now, Allow OPLUS autostart). Its label was a static "root", so the state was
+visible only from the checkbox mark.
+
+**Fix.**
+
+- The setting is a full-width `Button` whose label shows the state:
+  `root: on` / `root: off`, localised in all three resource sets.
+- A click flips `Prefs.rootEnabled`, updates the label and keeps the previous
+  behaviour: enabling reads vendor values, disabling clears them and redraws.
+- `root_toggle` is replaced by `root_on` / `root_off`; the hint below is
+  unchanged. The backlog item is closed.
+- Version 0.6.6 (versionCode 13).
+
+**Verification.** UI-only change: the three offline suites pass and the APK
+compiles. The Ace 2 Pro check (label, toggle, vendor rows) is pending.
+
 ## Field test (24 h, latest run 0.6.5, started 2026-11-30 14:19)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
@@ -1533,11 +1554,6 @@ Open items, in rough order:
   engine and the remaining screen/notification smoothing differences, but
   needs lifecycle/threading work and a fallback when the service is stopped.
   Larger refactor; not planned yet.
-- **Root toggle as a button.** The root switch is currently a CheckBox above
-  its hint, unlike the full-width buttons (Export diagnostics, Clear now,
-  Allow OPLUS autostart). Replace it with a button/row whose label shows the
-  current state (`root: on` / `root: off`) and toggles `Prefs.rootEnabled`,
-  keeping the hint and the same behaviour. UI-only; not implemented.
 
 From the 0.6.5 review (ideas only; not necessarily worth changing):
 
