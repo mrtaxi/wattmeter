@@ -170,6 +170,9 @@ are documented in [docs/ENGINEERING.md](docs/ENGINEERING.md).
 
 - The calibration and unit heuristic are tuned for the test device; other
   vendors may need different factors. Values marked `≈` are provisional.
+- The `≈` marker is per mode: a saved charging factor does not cover
+  discharge (and vice versa). A mode that has never been calibrated stays
+  provisional for 60–180 s.
 - A force-stop by the user cannot be recovered by any job, alarm or boot
   receiver; Android blocks the app until the user opens it again.
 - Some OEM battery managers freeze foreground services aggressively. The
