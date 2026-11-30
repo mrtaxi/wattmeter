@@ -62,7 +62,7 @@ Keep this file updated after every milestone.
 | 41 | Shared session CSV row parser and CSV tests | done, CI |
 | 42 | Session series starts at the first plotted row | done, local harness; Ace 2 Pro verified; OnePlus 7 pending |
 | 43 | Chart line breaks at data gaps | done, verified on Ace 2 Pro and OnePlus 7 |
-| Field test | 24 h run of build 0.6.5 on the device | restarted 2026-11-30 14:19 |
+| Field test | 24 h run of build 0.6.5 on the Ace 2 Pro | running since 2026-11-30 14:19, no anomalies |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.6.5.apk`, 107 KB, signed V3, package
@@ -1293,6 +1293,9 @@ Known limits during the run:
 After the test: inspect `dumpsys activity services`, the notification record,
 `logcat` for kill/freeze entries, and the CSV files under
 `$APP_DATA/files/sessions/`.
+
+Result on 0.6.5 (Ace 2 Pro, 2026-11-30): the manual check found the service,
+notification, CSV and both charts normal; the 24 h run continues.
 
 ## Where things live
 
