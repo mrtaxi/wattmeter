@@ -63,10 +63,11 @@ Keep this file updated after every milestone.
 | 42 | Session series starts at the first plotted row | done, local harness; Ace 2 Pro verified; OnePlus 7 pending |
 | 43 | Chart line breaks at data gaps | done, verified on Ace 2 Pro and OnePlus 7 |
 | 44 | Root toggle as a full-width button | built, device check pending |
+| 45 | Discharge logging enabled by default | built, device check pending |
 | Field test | 24 h run of build 0.6.5 on the Ace 2 Pro | running since 2026-11-30 14:19, no anomalies |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.6.apk`, 112 KB, signed V3, package
+APK: `build/wattmeter-0.6.7.apk`, 112 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -311,7 +312,8 @@ Decision: the discharge graph is a live view, not an archive.
 - `LiveDischarge`: static in-memory buffer (5000 points) fed by the service
   while unplugged, cleared on service start and on every plug event. No disk
   access.
-- `Prefs.logDischarge`: optional CSV logging of discharge, **default off**.
+- `Prefs.logDischarge`: optional CSV logging of discharge, **default off**
+  (changed to **on** in Stage 45).
   When off, the session file is closed on unplug and contains charge only.
 - `SessionLog` rotates on every plug event, so each file is one charge session
   plus, if enabled, the following discharge.
@@ -1282,6 +1284,30 @@ visible only from the checkbox mark.
 
 **Verification.** UI-only change: the three offline suites pass and the APK
 compiles. The Ace 2 Pro check (label, toggle, vendor rows) is pending.
+
+## Stage 45 implementation (discharge logging on by default)
+
+**Problem.** Discharge rows were written to the CSV only when "log discharge to
+CSV" was enabled, and it defaulted to off. The discharge chart then lived in RAM
+only (`LiveDischarge`, 5000 points) and was lost whenever the process was
+killed or restarted; the Charts tab showed the "enable discharge logging"
+hint instead of a stored run.
+
+**Fix.**
+
+- `Prefs.logDischarge()` now defaults to `true`. Charging was already recorded
+  while plugged; discharge now is too, so the stored run survives a restart and
+  follows the retention setting like any session file.
+- The checkbox and the empty-state hint are unchanged; turning the option off
+  still stops discharge logging immediately.
+- The new default also reaches installs that never touched the checkbox: the
+  preference is stored only when the user toggles it, so they inherit `true` on
+  the next start. An explicit earlier choice is kept.
+- Version 0.6.7 (versionCode 14).
+
+**Verification.** Behaviour change only: the three offline suites pass and the
+APK compiles. The Ace 2 Pro check (a start with no stored value writes
+discharge rows; an explicit off stays off) is pending.
 
 ## Field test (24 h, latest run 0.6.5, started 2026-11-30 14:19)
 

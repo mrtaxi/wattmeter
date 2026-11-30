@@ -42,9 +42,10 @@ final class Prefs {
                 .edit().putBoolean(KEY_FIXED, on).apply();
     }
 
+    /** Whether discharge rows are written to the session CSV. */
     static boolean logDischarge(Context c) {
         return c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-                .getBoolean(KEY_LOG_DISCHARGE, false);
+                .getBoolean(KEY_LOG_DISCHARGE, true);
     }
 
     static void setLogDischarge(Context c, boolean on) {
