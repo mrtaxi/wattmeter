@@ -981,9 +981,9 @@ Read-only check on the Ace 2 Pro for the metrics proposed in the ACol review:
 
 **Problem.** `PowerEngine` kept its two calibration factors only in memory,
 and the service and the activity each create their own engine. After any
-service restart (reboot, watchdog, charger plugged in) the first window
-was provisional (at least 60–180 s; longer at very low current), and while the app was open the screen and the notification
-could show different numbers.
+service restart (reboot, watchdog, charger plugged in) the first window was
+provisional (at least 60–180 s; longer at very low current), and while the app
+was open the screen and the notification could show different numbers.
 
 **What changed.**
 
@@ -1090,16 +1090,15 @@ string, which almost never happened.
 
 A restored factor only covers the mode that produced it. If the charging
 factor has never been saved, the app still shows `≈` while charging until that
-mode calibrates. Calibration needs a window of at least 60–180 s **and** four
-counter steps inside it; at very low current the counter may not step four
-times, so the marker can stay until the load rises. 0.6.1 only throttles
-persistence; it does not create a factor.
+mode calibrates. Calibration needs a 60–180 s window (samples older than 180 s
+are dropped) **and** four counter steps inside it; at very low current the
+counter may not step four times, so the marker can stay until the load rises.
+0.6.1 only throttles persistence; it does not create a factor.
 
 The first calibration is written on the next save: within 5 s while the
 service is running, or when the Activity is paused / the service stops. A
 force-stop before any save can lose it. Later changes are written only when
 they exceed 1 %.
-
 
 ## Field test (24 h, starts 2026-11-29)
 
