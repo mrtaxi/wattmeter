@@ -57,8 +57,8 @@ Keep this file updated after every milestone.
 | 36 | Persisted per-mode calibration across restarts | done, verified on device |
 | 37 | Live calibration sync between service and Activity | built, fresh-start verified |
 | 38 | Calibration persistence throttle, doc wording | done, verified on device |
-| 39 | Trusted power rows in CSV and charts | done, verified on Ace 2 Pro; OnePlus 7 check pending |
-| 40 | Trusted default unit on discharge only | done, unit-tested; Ace 2 Pro verified; OnePlus 7 pending |
+| 39 | Trusted power rows in CSV and charts | done, verified on Ace 2 Pro; OnePlus 7 CSV verified, chart pending 2 % span |
+| 40 | Trusted default unit on discharge only | done, unit-tested; Ace 2 Pro + OnePlus 7 charge verified |
 | 41 | Shared session CSV row parser and CSV tests | done, CI |
 | 42 | Session series starts at the first plotted row | done, local harness; Ace 2 Pro verified; OnePlus 7 pending |
 | Field test | 24 h run of build 0.6.4 on the device | restarted 2026-11-30 13:20 |
@@ -1169,7 +1169,14 @@ threshold; all 23 checks pass, and the test runs in CI
 (`.github/workflows/test.yml`) on every push. The signed APK was installed
 over 0.6.2 on the Ace 2 Pro: versionCode 10, the stored charging factor was
 restored unchanged, and calibrated discharge rows still carry `trusted=1`.
-The OnePlus 7 check is pending.
+
+The OnePlus 7 clean-state check (data cleared) confirmed the rule. Before the
+charging factor calibrated, the engine reported `trusted=false` and wrote 13
+`trusted=0` rows; after calibration at 14:01:05 the same session continued
+with `trusted=1` rows (21 by 14:02:48) and the engine reported `trusted=true`.
+The low-current discharge session kept 19/19 trusted rows with the 1e-6
+default; its chart stayed hidden by the separate 2 % SOC threshold, not by the
+flag.
 
 **Limits.** A charge session that never calibrates (very low current, no four
 counter steps in the window) keeps its rows out of the chart. This is
