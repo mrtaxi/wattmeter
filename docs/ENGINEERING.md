@@ -1539,6 +1539,18 @@ Open items, in rough order:
   current state (`root: on` / `root: off`) and toggles `Prefs.rootEnabled`,
   keeping the hint and the same behaviour. UI-only; not implemented.
 
+From the 0.6.5 review (ideas only; not necessarily worth changing):
+
+- **Chart gap threshold cost.** `SparkView.onDraw` builds a `double[n]` of all
+  point times and a gap array on every draw, while only every `stride`-th time
+  is used. Collect just those times, or compute and cache the threshold in
+  `setPoints`. Redraws are rare, so the win is small.
+- **Even-count median.** `ChartGap.threshold()` takes the upper median
+  (`gaps[count / 2]`). If exactly half of the intervals were large outages,
+  the threshold would follow them and the line would not break. Consider the
+  lower median or the mean of the two middle values; unclear whether a real
+  session can look like that.
+
 From the ACol-Battery review (ideas only; no code copied):
 
 - **Public cycle count.** Use `BatteryManager.EXTRA_CYCLE_COUNT` where Android
