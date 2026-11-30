@@ -1045,6 +1045,13 @@ might never fill, so the `≈` marker stayed until the app was restarted.
 smoothing/window averages; the calibration factor and the `≈` state are now
 shared. A firmware/unit change still requires a new calibration window.
 
+If exact identity between the screen and the notification is required, the
+next step is a larger refactor: let the service own the single `PowerEngine`
+and publish an immutable state snapshot (power, current, factor, calibrated
+flags, window) that the Activity only renders. That removes the second engine
+and the remaining smoothing differences, but needs lifecycle/threading work
+and a defined fallback when the service is stopped. It is not part of 0.6.
+
 **Verified.** Fresh start on the Ace 2 Pro shows `-1.9 W` and `×2.38` with no
 `≈` from the stored factor. The live-listener path is code-reviewed; the
 OnePlus 7 test will confirm it while the Activity stays open.
@@ -1296,11 +1303,12 @@ Open items, in rough order:
 - **Optional rolling sparkline** for the last 30–60 min, independent of
   sessions.
 
-- **Persist calibrated factors between launches.** Save `factorCharging` and
-  `factorDischarging` (plus the calibrated flags) after a successful
-  calibration and load them into a new `PowerEngine` on service start, so
-  mA-only devices do not under-report during the first 60–180 s after a
-  restart. Needs a reset when the device or ROM changes. Not implemented.
+- **Single source of power state.** Make the service the only owner of
+  `PowerEngine` and publish an immutable snapshot (power, current, factor,
+  calibrated flags, window) for the Activity to render. Removes the second
+  engine and the remaining screen/notification smoothing differences, but
+  needs lifecycle/threading work and a fallback when the service is stopped.
+  Larger refactor; not planned yet.
 - **Root toggle as a button.** The root switch is currently a CheckBox above
   its hint, unlike the full-width buttons (Export diagnostics, Clear now,
   Allow OPLUS autostart). Replace it with a button/row whose label shows the
