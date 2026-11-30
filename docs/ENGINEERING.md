@@ -167,8 +167,9 @@ MonitorService.java  specialUse foreground service
 MainActivity.java    three tabs: now / charts / settings
 ```
 
-`tools/EngineTest.java` replays a recorded CSV through `PowerEngine` and is
-not part of the APK.
+A local replay harness (`EngineTest.java`, not committed because it needs a
+recorded measurement CSV) replays a session through `PowerEngine`. It is not
+part of the APK.
 
 ## Stage 3 implementation
 
@@ -1157,21 +1158,22 @@ the chart displayed a value that was off until charging calibrated.
   trusted as before.
 - Version 0.6.3 (versionCode 10).
 
-**Verification.** The offline test covers a fresh engine, microamp discharge
-and charge defaults, a calibrated charge, milliamp modes, a mode switch and
-the 20 000 raw-unit threshold; all 13 cases pass. The signed APK was installed
-over 0.6.2 on the Ace 2 Pro: versionCode 10, the stored charging factor was
-restored unchanged, and calibrated discharge rows still carry `trusted=1`. The OnePlus 7 check is
-pending.
+**Verification.** The committed offline test `tools/TrustedTest.java` covers a
+fresh engine, microamp discharge and charge defaults, a calibrated charge,
+milliamp modes, a mode switch and the 20 000 raw-unit threshold; all 13 cases
+pass. The signed APK was installed over 0.6.2 on the Ace 2 Pro: versionCode
+10, the stored charging factor was restored unchanged, and calibrated
+discharge rows still carry `trusted=1`. The OnePlus 7 check is pending.
 
 **Limits.** A charge session that never calibrates (very low current, no four
 counter steps in the window) keeps its rows out of the chart. This is
 deliberate: on a pump device those rows cannot be proven correct. The live
 value still shows `≈`.
 
-## Field test (24 h, starts 2026-11-29)
+## Field test (24 h, latest run 0.6.3, started 2026-11-30 12:04)
 
-Development paused for a day-long run of the current build (0.1, stage 13).
+The first 24 h run used build 0.1 (stage 13) and validated the service. The
+current run uses 0.6.3 (versionCode 10); the checklist below still applies.
 
 Setup before the run:
 
@@ -1249,9 +1251,12 @@ Tests:
 ```
 javac --release 8 -d tools/classes \
     src/io/github/wattmeter/Snapshot.java \
-    src/io/github/wattmeter/PowerEngine.java tools/EngineTest.java
-java -cp tools/classes io.github.wattmeter.EngineTest ../run-9.csv
+    src/io/github/wattmeter/PowerEngine.java tools/TrustedTest.java
+java -cp tools/classes io.github.wattmeter.TrustedTest
 ```
+
+`TrustedTest` is pure Java and needs neither Android nor a device. The older
+recorded-CSV replay harness stays local and is not part of the repository.
 
 ### Toolchain pitfalls (already solved)
 

@@ -3,6 +3,7 @@
 /gen/
 /classes/
 /dex/
+/tools/classes/
 *.apk
 
 # Local secrets — never commit
