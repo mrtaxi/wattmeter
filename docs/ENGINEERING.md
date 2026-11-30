@@ -56,11 +56,11 @@ Keep this file updated after every milestone.
 | 35 | BCC/`battery_rm`, remaining mAh/Wh, honest charge protocol | done, verified on device |
 | 36 | Persisted per-mode calibration across restarts | done, verified on device |
 | 37 | Live calibration sync between service and Activity | built, fresh-start verified |
-| 38 | Calibration persistence throttle, doc wording | pending device check |
-| Field test | 24 h run of build 0.6 on the device | restarted 2026-11-30 10:10 |
+| 38 | Calibration persistence throttle, doc wording | done, verified on device |
+| Field test | 24 h run of build 0.6.1 on the device | restarted 2026-11-30 10:49 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.1.apk`, 106 KB, signed V3, package
+APK: `build/wattmeter-0.6.1.apk`, 107 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1084,6 +1084,15 @@ string, which almost never happened.
   writer wins.
 
 - Version 0.6.1 (versionCode 8).
+
+### Mode-specific `≈`
+
+A restored factor only covers the mode that produced it. If the charging
+factor has never been saved, the app still shows `≈` while charging for the
+first 60–180 s until that mode calibrates. 0.6.1 only throttles persistence; it
+does not create a factor. The first calibration is written immediately; later
+changes are written only when they exceed 1 %.
+
 
 ## Field test (24 h, starts 2026-11-29)
 
