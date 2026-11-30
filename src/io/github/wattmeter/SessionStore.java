@@ -155,9 +155,11 @@ final class SessionStore {
                 if (row == null) continue;
                 if (mode >= 0 && (row.charging ? 1 : 0) != mode) continue;
                 if (!row.trusted) continue;
-                if (startMs < 0) startMs = row.epochMs;
                 float watts = (float) row.powerW;
                 if (!PowerEngine.plausible(watts)) continue;
+                // The axis starts at the first row that is actually plotted;
+                // an implausible trusted row must not shift it.
+                if (startMs < 0) startMs = row.epochMs;
                 points.add(new Point((row.epochMs - startMs) / 60000.0,
                         row.epochMs, row.soc, watts));
             }

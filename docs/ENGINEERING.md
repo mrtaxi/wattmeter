@@ -60,10 +60,11 @@ Keep this file updated after every milestone.
 | 39 | Trusted power rows in CSV and charts | done, verified on Ace 2 Pro; OnePlus 7 check pending |
 | 40 | Trusted default unit on discharge only | done, unit-tested; Ace 2 Pro verified; OnePlus 7 pending |
 | 41 | Shared session CSV row parser and CSV tests | done, CI |
-| Field test | 24 h run of build 0.6.3 on the device | restarted 2026-11-30 12:04 |
+| 42 | Session series starts at the first plotted row | done, local harness; Ace 2 Pro verified; OnePlus 7 pending |
+| Field test | 24 h run of build 0.6.4 on the device | restarted 2026-11-30 13:20 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.3.apk`, 107 KB, signed V3, package
+APK: `build/wattmeter-0.6.4.apk`, 107 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1201,10 +1202,33 @@ the same sources. No behaviour change.
 
 - No version change (still 0.6.3, versionCode 10).
 
-## Field test (24 h, latest run 0.6.3, started 2026-11-30 12:04)
+## Stage 42 implementation (series starts at the first plotted row)
+
+**Problem.** `SessionStore.load` set `startMs` from the first trusted row
+before applying the 300 W plausibility filter. If that row was an outlier, it
+was not plotted but still became the X-axis origin, so the first drawn point
+started later than zero and the series looked shifted.
+
+**Fix.**
+
+- `startMs` is now set only after a row passes the mode, trust and
+  plausibility filters; the first plotted point is exactly t=0.
+- Clean sessions are unchanged. The only changed case is an implausible first
+  trusted row.
+- Version 0.6.4 (versionCode 11), which also ships the Stage 41 shared
+  `SessionRow` parser and its 16 CSV checks.
+
+**Verification.** A local `SessionStore.load` harness writes a trusted 500 W
+row followed by 10 W and 20 W rows: the 500 W row is skipped and the first
+point is `t=0` at the 10 W row. Both offline suites pass (23 + 16), CI is
+green, and the signed APK was installed over 0.6.3 on the Ace 2 Pro
+(versionCode 11, factors restored, charts and CSV trusted rows unchanged).
+The OnePlus 7 check is pending.
+
+## Field test (24 h, latest run 0.6.4, started 2026-11-30 13:20)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.3 (versionCode 10); the checklist below still applies.
+current run uses 0.6.4 (versionCode 11); the checklist below still applies.
 
 Setup before the run:
 
