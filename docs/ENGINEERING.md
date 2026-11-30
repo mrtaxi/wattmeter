@@ -61,10 +61,11 @@ Keep this file updated after every milestone.
 | 40 | Trusted default unit on discharge only | done, unit-tested; Ace 2 Pro + OnePlus 7 verified |
 | 41 | Shared session CSV row parser and CSV tests | done, CI |
 | 42 | Session series starts at the first plotted row | done, local harness; Ace 2 Pro verified; OnePlus 7 pending |
-| Field test | 24 h run of build 0.6.4 on the device | restarted 2026-11-30 13:20 |
+| 43 | Chart line breaks at data gaps | done, unit-tested; Ace 2 Pro verified; OnePlus 7 gap check pending |
+| Field test | 24 h run of build 0.6.5 on the device | restarted 2026-11-30 14:19 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.4.apk`, 107 KB, signed V3, package
+APK: `build/wattmeter-0.6.5.apk`, 107 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1234,10 +1235,36 @@ green, and the signed APK was installed over 0.6.3 on the Ace 2 Pro
 (versionCode 11, factors restored, charts and CSV trusted rows unchanged).
 The OnePlus 7 check is pending.
 
-## Field test (24 h, latest run 0.6.4, started 2026-11-30 13:20)
+## Stage 43 implementation (chart line breaks at data gaps)
+
+**Problem.** A reboot or a service stop leaves a real no-data interval. The
+power bars already skip empty buckets, but the orange level line connected the
+last sample before the gap to the first one after it, so a reboot looked like
+a continuous measurement.
+
+**Fix.**
+
+- `SparkView` computes a gap limit from the drawn sampling interval and starts
+  a new line segment when the time between points exceeds it.
+- `ChartGap.threshold()` uses `max(1 min, 3 x median drawn interval)`. A dense
+  charge series therefore breaks at a short outage, while a sparse discharge
+  series only breaks at a proportionally larger one; the chart's subsampling
+  stride is included in the calculation.
+- Power bars, the time axis and the CSV are unchanged: missing data is still
+  missing, now also on the line.
+- Version 0.6.5 (versionCode 12).
+
+**Verification.** `tools/ChartGapTest.java` covers short series, the one-minute
+floor, a 1.4 min reboot gap in a dense series, the relative sparse threshold,
+stride, duplicate timestamps and null/empty input (11 checks). All three
+offline suites pass (23 + 16 + 11); CI runs them. The signed APK was installed
+over 0.6.4 on the Ace 2 Pro: versionCode 12, factors restored, both charts
+render normally. The OnePlus 7 reboot-gap check is pending the next install.
+
+## Field test (24 h, latest run 0.6.5, started 2026-11-30 14:19)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.4 (versionCode 11); the checklist below still applies.
+current run uses 0.6.5 (versionCode 12); the checklist below still applies.
 
 Setup before the run:
 
@@ -1318,14 +1345,17 @@ javac --release 8 -d tools/classes \
     src/io/github/wattmeter/Snapshot.java \
     src/io/github/wattmeter/PowerEngine.java \
     src/io/github/wattmeter/SessionRow.java \
-    tools/TrustedTest.java tools/SessionRowTest.java
+    src/io/github/wattmeter/ChartGap.java \
+    tools/TrustedTest.java tools/SessionRowTest.java tools/ChartGapTest.java
 java -cp tools/classes io.github.wattmeter.TrustedTest
 java -cp tools/classes io.github.wattmeter.SessionRowTest
+java -cp tools/classes io.github.wattmeter.ChartGapTest
 ```
 
 `TrustedTest` covers the calibration trust rules (23 checks);
-`SessionRowTest` covers the session CSV contract (16 checks). The older
-recorded-CSV replay harness stays local and is not part of the repository.
+`SessionRowTest` covers the session CSV contract (16 checks); `ChartGapTest`
+covers the line-break threshold (11 checks). The older recorded-CSV replay
+harness stays local and is not part of the repository.
 
 ### Toolchain pitfalls (already solved)
 
@@ -1491,10 +1521,6 @@ Open items, in rough order:
 - **ETA to full** based on the measured curve, not a linear extrapolation.
 - **Optional rolling sparkline** for the last 30–60 min, independent of
   sessions.
-- **Chart gaps.** A reboot or service stop leaves a real no-data interval.
-  Power bars are already empty there, but the level line is drawn across it,
-  which can look like a continuous measurement. Break the line when the time
-  gap exceeds a few sample intervals.
 
 - **Single source of power state.** Make the service the only owner of
   `PowerEngine` and publish an immutable snapshot (power, current, factor,
@@ -1528,6 +1554,7 @@ Removed from the backlog:
 - Session storage growth — implemented in stage 26 (30-day retention,
   presets, manual purge).
 - Discharge chart source — implemented in stage 24 (last meaningful run).
+- Chart gaps — implemented in stage 43 (line breaks at data gaps).
 - Quick Settings tile — rejected; not planned.
 
 ---

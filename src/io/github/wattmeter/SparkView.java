@@ -117,9 +117,14 @@ final class SparkView extends View {
             canvas.drawRect(x - bw / 2f, bottom - bh, x + bw / 2f, bottom, bar);
         }
 
-        level.reset();
         int stride = Math.max(1, n / 400);
+        double[] times = new double[n];
+        for (int i = 0; i < n; i++) times[i] = points.get(i).t;
+        double gapLimit = ChartGap.threshold(times, stride);
+
+        level.reset();
         boolean started = false;
+        double previousT = Double.NaN;
         for (int i = 0; i < n; i += stride) {
             SessionStore.Point p = points.get(i);
             float x = left + (float) (w * (p.t - t0) / dur);
@@ -127,9 +132,13 @@ final class SparkView extends View {
             if (!started) {
                 level.moveTo(x, y);
                 started = true;
+            } else if (!Double.isNaN(previousT) && p.t - previousT > gapLimit) {
+                // A reboot or a service stop is a real gap, not a level change.
+                level.moveTo(x, y);
             } else {
                 level.lineTo(x, y);
             }
+            previousT = p.t;
         }
         if (started) canvas.drawPath(level, line);
 

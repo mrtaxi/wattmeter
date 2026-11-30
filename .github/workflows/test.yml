@@ -29,7 +29,10 @@ jobs:
             src/io/github/wattmeter/Snapshot.java \
             src/io/github/wattmeter/PowerEngine.java \
             src/io/github/wattmeter/SessionRow.java \
+            src/io/github/wattmeter/ChartGap.java \
             tools/TrustedTest.java \
-            tools/SessionRowTest.java
+            tools/SessionRowTest.java \
+            tools/ChartGapTest.java
           java -cp tools/classes io.github.wattmeter.TrustedTest
           java -cp tools/classes io.github.wattmeter.SessionRowTest
+          java -cp tools/classes io.github.wattmeter.ChartGapTest
