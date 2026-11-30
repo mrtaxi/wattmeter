@@ -1239,10 +1239,11 @@ java -cp tools/classes io.github.wattmeter.EngineTest ../run-9.csv
 
 Public repository: <https://github.com/mrtaxi/wattmeter>
 
-Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.1-beta1>
-(APK `wattmeter-0.6.1.apk`, 107,923 bytes, SHA-256
-`e7366402ace29c406474ea5a0df2a2e92f61f08ca5f366cb42c607f45e976b4d`).
-Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6-beta1>,
+Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.2-beta1>
+(APK `wattmeter-0.6.2.apk`, 107,923 bytes, SHA-256
+`cc36bfd4388bd6dd97c19b19071c32c5ec4629980ce1b0cae5fd81bfbb300fb4`).
+Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.1-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.6-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.5-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.4-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.3.1-beta1>,
