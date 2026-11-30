@@ -1452,11 +1452,14 @@ Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.5-beta1>,
 - License: GPL-3.0-only, copyright (C) 2026 mrtaxi.
 - Releases: attach a signed APK to a GitHub Release; the keystore and its
   password stay out of the repository.
+- Release numbering: a version bump is a release. Never bump two versions and
+  publish only the later one; the Releases page would skip a number.
 - Never commit: the keystore, the Android SDK, `build/`, `*.csv` measurement
   dumps, `work/` scratch files.
 - Play policy note: `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is restricted for
   Play-distributed apps and needs a declaration. For GitHub releases it is
-  fine; mention this in the README.- This file is the sanitized engineering log; it documents the measurements
+  fine; mention this in the README.
+- This file is the sanitized engineering log; it documents the measurements
   that justify the calibration model without local paths or credentials.
 
 ## F-Droid (planned, not submitted)
