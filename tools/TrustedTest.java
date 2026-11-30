@@ -21,6 +21,7 @@ public final class TrustedTest {
         microampChargeDefaultIsNotTrusted();
         calibratedChargeIsTrusted();
         calibratedDischargeIsTrusted();
+        realDischargeCalibrationIsTrusted();
         milliampModesAreNotTrusted();
         milliampCalibrationDoesNotConfirmUnit();
         microampChargeCalibrationKeepsDischargeTrusted();
@@ -63,9 +64,19 @@ public final class TrustedTest {
 
     private static void calibratedDischargeIsTrusted() {
         PowerEngine e = new PowerEngine();
-        e.restore(PowerEngine.DEFAULT_UA, PowerEngine.DEFAULT_UA, false, true);
-        e.add(sample(1_000_000, 4000, 2_000, 1_000_000, false, false));
-        check("calibrated discharge", true, e.isTrusted());
+        // A realistic milliamp factor, not the microamp default.
+        e.restore(PowerEngine.DEFAULT_UA, 0.002, false, true);
+        e.add(sample(1_000_000, 4000, 2_430, 1_000_000, false, false));
+        check("restored discharge calibration", true, e.isTrusted());
+    }
+
+    private static void realDischargeCalibrationIsTrusted() {
+        PowerEngine e = new PowerEngine();
+        calibrate(e, 2_430, -27_000, false);
+        check("mA discharge calibrated", true, e.isCalibratedDischarging());
+        check("mA discharge did not calibrate charging", false,
+                e.isCalibratedCharging());
+        check("mA discharge trusted after real calibration", true, e.isTrusted());
     }
 
     private static void milliampModesAreNotTrusted() {
@@ -84,7 +95,7 @@ public final class TrustedTest {
      */
     private static void milliampCalibrationDoesNotConfirmUnit() {
         PowerEngine e = new PowerEngine();
-        calibrate(e, 2_430, 27_000);
+        calibrate(e, 2_430, 27_000, true);
         check("mA charge calibrated", true, e.isCalibratedCharging());
         check("mA unit not confirmed by calibration", false, e.unitsKnown());
         e.add(sample(1_200_000, 4400, 300, 108_000, false, false));
@@ -93,8 +104,9 @@ public final class TrustedTest {
 
     private static void microampChargeCalibrationKeepsDischargeTrusted() {
         PowerEngine e = new PowerEngine();
-        calibrate(e, 996_000, 5_533);
+        calibrate(e, 996_000, 5_533, true);
         check("uA charge calibrated", true, e.isCalibratedCharging());
+        check("uA discharge still uncalibrated", false, e.isCalibratedDischarging());
         e.add(sample(1_200_000, 4000, 51_400, 1_200_000, false, false));
         check("uA discharge after charge calibration", true, e.isTrusted());
     }
@@ -117,9 +129,11 @@ public final class TrustedTest {
     }
 
     /** Five samples over 80 s, enough for recalibrate() to fill its window. */
-    private static void calibrate(PowerEngine e, int raw, int chargeStep) {
+    private static void calibrate(PowerEngine e, int raw, int chargeStep,
+                                  boolean charging) {
         for (int i = 0; i <= 4; i++) {
-            e.add(sample(1_000_000 + i * 20_000L, 4300, raw, i * chargeStep, true, true));
+            e.add(sample(1_000_000 + i * 20_000L, 4300, raw,
+                    i * chargeStep, charging, charging));
         }
     }
 
