@@ -26,3 +26,6 @@
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Local tooling state
+/.serena/
