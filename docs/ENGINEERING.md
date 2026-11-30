@@ -1378,10 +1378,11 @@ harness stays local and is not part of the repository.
 
 Public repository: <https://github.com/mrtaxi/wattmeter>
 
-Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.4-beta1>
-(APK `wattmeter-0.6.4.apk`, 107,923 bytes, SHA-256
-`2cf5e93aa9c77297accd631aba62023606c2e473253d80f4ecf6a0e630a08f60`).
-Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.3-beta1>,
+Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.5-beta1>
+(APK `wattmeter-0.6.5.apk`, 107,923 bytes, SHA-256
+`2641f3655fc6ee1f31596c9a8929c0b4884ca13c3919ac72a4588581badbd51b`).
+Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.4-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.3-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.2-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.1-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6-beta1>,
