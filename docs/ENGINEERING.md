@@ -1454,6 +1454,9 @@ Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.5-beta1>,
   password stay out of the repository.
 - Release numbering: a version bump is a release. Never bump two versions and
   publish only the later one; the Releases page would skip a number.
+- Every published release refreshes the stats badge itself:
+  `.github/workflows/stats.yml` runs on `release: published` as well as on the
+  weekly schedule.
 - Never commit: the keystore, the Android SDK, `build/`, `*.csv` measurement
   dumps, `work/` scratch files.
 - Play policy note: `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is restricted for
