@@ -159,9 +159,10 @@ pass `ANDROID_JAR` explicitly.
 3. The UI marks a value with `≈` until the calibration has enough samples.
 4. With root, `RootReader` reads the OPLUS `power_supply`/`oplus_chg` files and
    `dmesg` for cell data; without root those cards stay empty.
-5. Sessions are written to `files/sessions/*.csv` (ISO time plus epoch
-   milliseconds). Retention deletes whole files older than the configured
-   age and never touches the active session or `files/history/`.
+5. Sessions are written to `files/sessions/*.csv` (ISO time, epoch
+   milliseconds, and a trailing `trusted` flag). Retention deletes whole files
+   older than the configured age and never touches the active session or
+   `files/history/`.
 
 The measurements, calibration model and design decisions behind these choices
 are documented in [docs/ENGINEERING.md](docs/ENGINEERING.md).

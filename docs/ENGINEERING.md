@@ -57,10 +57,11 @@ Keep this file updated after every milestone.
 | 36 | Persisted per-mode calibration across restarts | done, verified on device |
 | 37 | Live calibration sync between service and Activity | built, fresh-start verified |
 | 38 | Calibration persistence throttle, doc wording | done, verified on device |
+| 39 | Trusted power rows in CSV and charts | pending device check |
 | Field test | 24 h run of build 0.6.1 on the device | restarted 2026-11-30 10:49 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.1.apk`, 107 KB, signed V3, package
+APK: `build/wattmeter-0.6.2.apk`, 107 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1099,6 +1100,39 @@ The first calibration is written on the next save: within 5 s while the
 service is running, or when the Activity is paused / the service stops. A
 force-stop before any save can lose it. Later changes are written only when
 they exceed 1 %.
+
+## Stage 39 implementation (trusted power rows)
+
+**Problem.** The service writes every plausible sample to the session CSV, but
+a mode can still be uncalibrated. On a milliamp device the default 1e-6
+under-reports by orders of magnitude, so the first 60–180 s of a session drew a
+flat line near zero. On a microamp device the same default is correct, so
+filtering by "calibrated" would have erased a valid chart (the OnePlus 7
+discharge case).
+
+**Fix.**
+
+- `PowerEngine.isTrusted()` is true when the factor was calibrated for the
+  current mode, or when the unit was confirmed by a large raw sample
+  (`unitsKnown`) and the default 1:1 microamp factor is still in use.
+- `unitsKnown` now means "the microamp unit was confirmed by a sample above
+  20 000". `recalibrate()` no longer sets it: a calibration says nothing about
+  the other, still uncalibrated mode. On the Ace 2 Pro the uncalibrated
+  discharge after a calibrated charge therefore stays untrusted.
+- The session CSV gains a trailing `trusted` column (1/0). Rows are still
+  written, so the provisional values remain available for support; files from
+  older versions have no column and are treated as trusted.
+- `SessionStore.load` (before the series start time) and `RunLoader.read` skip
+  rows with `trusted=0`; `LiveDischarge` receives only trusted samples.
+- Diagnostics: `units_known` is renamed to `unit_by_magnitude`, `trusted` is
+  added, and the session summary reports `trusted_rows` / `untrusted_rows`.
+
+**Limits.** The flag assumes the raw unit is stable per device. A microamp
+device with a charge pump still trusts the 1:1 default (off by the pump factor
+until calibration); the screen shows `≈` meanwhile. Old rows keep any existing
+artefact because their flag is unknown.
+
+- Version 0.6.2 (versionCode 9).
 
 ## Field test (24 h, starts 2026-11-29)
 

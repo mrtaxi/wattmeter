@@ -10,7 +10,10 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Appends calibrated samples of one charging session to a CSV file.
+ * Appends power samples of one session to a CSV file.
+ *
+ * Each row ends with a `trusted` flag: 1 when the power is calibrated or used
+ * a unit-confirmed default, 0 for a provisional value that charts must skip.
  * The file lives in the app's private storage and is shared through
  * {@link CsvProvider}, so no storage permission is needed.
  */
@@ -45,7 +48,7 @@ final class SessionLog {
         try {
             out = new BufferedWriter(new FileWriter(file, true));
             out.write("time_iso,epoch_ms,soc,voltage_mv,current_raw,"
-                    + "charge_uah,temp_c,charging,plugged,power_w\n");
+                    + "charge_uah,temp_c,charging,plugged,power_w,trusted\n");
             out.flush();
             active = file;
         } catch (Exception e) {
@@ -53,16 +56,17 @@ final class SessionLog {
         }
     }
 
-    synchronized void add(Snapshot s, double powerW) {
+    synchronized void add(Snapshot s, double powerW, boolean trusted) {
         if (out == null) return;
         if (!PowerEngine.plausible(powerW)) return;
         if (s.timeMs - lastWrite < 1500) return;
         lastWrite = s.timeMs;
         try {
-            out.write(String.format(Locale.US, "%s,%d,%d,%d,%d,%d,%.1f,%d,%d,%.2f%n",
+            out.write(String.format(Locale.US, "%s,%d,%d,%d,%d,%d,%.1f,%d,%d,%.2f,%d%n",
                     iso.format(new Date(s.timeMs)), s.timeMs, s.levelPct, s.voltageMv,
                     s.currentRaw, s.chargeRaw, s.tempTenths / 10.0,
-                    s.charging ? 1 : 0, s.plugged ? 1 : 0, powerW));
+                    s.charging ? 1 : 0, s.plugged ? 1 : 0, powerW,
+                    trusted ? 1 : 0));
             out.flush();
         } catch (Exception ignored) {
         }

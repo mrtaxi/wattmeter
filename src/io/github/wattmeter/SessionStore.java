@@ -92,6 +92,8 @@ final class SessionStore {
             int rows = 0;
             int chargeRows = 0;
             int dischargeRows = 0;
+            int trustedRows = 0;
+            int untrustedRows = 0;
             int outliers = 0;
             double maxPower = -1;
             String maxRow = null;
@@ -105,7 +107,10 @@ final class SessionStore {
                     try {
                         int charging = Integer.parseInt(v[7].trim());
                         double power = Math.abs(Double.parseDouble(v[9].trim()));
+                        boolean trusted = v.length < 11 || !"0".equals(v[10].trim());
                         rows++;
+                        if (trusted) trustedRows++;
+                        else untrustedRows++;
                         if (charging == 1) chargeRows++;
                         else dischargeRows++;
                         if (power > maxPower) {
@@ -131,6 +136,8 @@ final class SessionStore {
             out.append("rows=").append(rows)
                     .append(" charge_rows=").append(chargeRows)
                     .append(" discharge_rows=").append(dischargeRows).append('\n');
+            out.append("trusted_rows=").append(trustedRows)
+                    .append(" untrusted_rows=").append(untrustedRows).append('\n');
             out.append("max_power_w=")
                     .append(String.format(Locale.US, "%.3f", maxPower)).append('\n');
             if (maxRow != null) out.append("max_row=").append(maxRow).append('\n');
@@ -155,6 +162,9 @@ final class SessionStore {
                 try {
                     int charging = Integer.parseInt(v[7].trim());
                     if (mode >= 0 && charging != mode) continue;
+                    // Files written before the flag existed have no 11th column
+                    // and are treated as trusted.
+                    if (v.length >= 11 && "0".equals(v[10].trim())) continue;
                     long ms = Long.parseLong(v[1].trim());
                     if (startMs < 0) startMs = ms;
                     int soc = Integer.parseInt(v[2].trim());

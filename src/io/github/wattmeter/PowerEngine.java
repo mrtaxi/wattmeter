@@ -188,6 +188,21 @@ public final class PowerEngine {
         return unitsKnown;
     }
 
+    /**
+     * True when the power of the current mode can be plotted: the factor was
+     * calibrated for that mode, or the unit was confirmed by a large raw
+     * sample and the default 1:1 microamp factor is still in use.
+     *
+     * A calibration does not confirm the unit by itself: on a milliamp device
+     * the default stays wrong for the other, still uncalibrated mode.
+     */
+    public boolean isTrusted() {
+        if (lastMs == 0) return false;
+        boolean calibrated = lastCharging ? calibratedCharging : calibratedDischarging;
+        // Without calibration the factor is never modified from the default.
+        return calibrated || (unitsKnown && getFactor() == DEFAULT_UA);
+    }
+
     /** Compact state for a support report; includes raw values and factors. */
     public String diagnostics(Snapshot s) {
         StringBuilder b = new StringBuilder();
@@ -199,7 +214,8 @@ public final class PowerEngine {
         b.append("factor_discharging=").append(fmt(factorDischarging)).append('\n');
         b.append("calibrated_charging=").append(calibratedCharging).append('\n');
         b.append("calibrated_discharging=").append(calibratedDischarging).append('\n');
-        b.append("units_known=").append(unitsKnown).append('\n');
+        b.append("unit_by_magnitude=").append(unitsKnown).append('\n');
+        b.append("trusted=").append(isTrusted()).append('\n');
         b.append("window_s=").append(getWindowSeconds()).append('\n');
         b.append("raw_current=").append(s.currentRaw).append('\n');
         b.append("raw_charge=").append(s.chargeRaw).append('\n');
@@ -283,7 +299,6 @@ public final class PowerEngine {
             factorDischarging = candidate;
             calibratedDischarging = true;
         }
-        unitsKnown = true;
 
         double volts = last.voltageMv / 1000.0;
         avgPowerW = (charging ? 1 : -1) * slopeA * volts;

@@ -108,6 +108,7 @@ final class RunLoader {
             while ((line = r.readLine()) != null) {
                 String[] v = line.split(",");
                 if (v.length < 10) continue;
+                if (v.length >= 11 && "0".equals(v[10].trim())) continue;
                 try {
                     long ms = Long.parseLong(v[1].trim());
                     if (ms < from) continue;

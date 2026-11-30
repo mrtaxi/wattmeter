@@ -168,8 +168,9 @@ public class MonitorService extends Service {
         if (!session.isOpen() && record) session.start(this);
         if (!s.plugged && !record) session.stop();
         if (engine.hasPower() && PowerEngine.plausible(engine.getPowerW())) {
-            session.add(s, engine.getPowerW());
-            if (!s.plugged) {
+            boolean trusted = engine.isTrusted();
+            session.add(s, engine.getPowerW(), trusted);
+            if (!s.plugged && trusted) {
                 LiveDischarge.add(s.timeMs, s.levelPct,
                         (float) Math.abs(engine.getPowerW()));
             }
