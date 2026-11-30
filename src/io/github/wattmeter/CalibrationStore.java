@@ -21,8 +21,24 @@ final class CalibrationStore {
     private CalibrationStore() {
     }
 
+    static SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    static boolean isFactorKey(String key) {
+        return K_CHARGING.equals(key) || K_DISCHARGING.equals(key);
+    }
+
+    static void register(Context c, SharedPreferences.OnSharedPreferenceChangeListener l) {
+        prefs(c).registerOnSharedPreferenceChangeListener(l);
+    }
+
+    static void unregister(Context c, SharedPreferences.OnSharedPreferenceChangeListener l) {
+        prefs(c).unregisterOnSharedPreferenceChangeListener(l);
+    }
+
     static void seed(PowerEngine engine, Context c) {
-        SharedPreferences p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        SharedPreferences p = prefs(c);
         double charging = read(p, K_CHARGING);
         double discharging = read(p, K_DISCHARGING);
         engine.restore(charging, discharging, charging > 0, discharging > 0);

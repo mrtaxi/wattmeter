@@ -54,11 +54,12 @@ Keep this file updated after every milestone.
 | 33 | Unit-latch fix, 300 W plausibility filter, richer diagnostics | done, verified on device |
 | 34 | History empty state distinguishes no-root from no-samples | done, verified by code review |
 | 35 | BCC/`battery_rm`, remaining mAh/Wh, honest charge protocol | done, verified on device |
-| 36 | Persisted per-mode calibration across restarts | pending device check |
-| Field test | 24 h run of build 0.4 on the device | restarted 2026-11-29 23:45 |
+| 36 | Persisted per-mode calibration across restarts | done, verified on device |
+| 37 | Live calibration sync between service and Activity | built, fresh-start verified |
+| Field test | 24 h run of build 0.6 on the device | restarted 2026-11-30 10:10 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.5.apk`, 107 KB, signed V3, package
+APK: `build/wattmeter-0.6.apk`, 106 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1017,6 +1018,38 @@ it, the first values can be wrong until the next calibration window replaces
 the factor (60-180 s). No new permissions or dependencies.
 
 - Version 0.5 (versionCode 6).
+
+## Stage 37 implementation (live calibration sync)
+
+**Problem.** 0.5 restored the saved factors only in Activity `onCreate`. If the
+Activity was already open when the service saved its first factor, the
+Activity's own engine stayed uncalibrated. At low current its four-step window
+might never fill, so the `≈` marker stayed until the app was restarted.
+
+**Fix.**
+
+- `PowerEngine.restore()` is idempotent: it fills only a mode that is not
+  already calibrated in memory, so an old preference cannot overwrite a fresh
+  calibration.
+- `CalibrationStore` exposes the `settings` preferences and a factor-key check.
+- `MainActivity` registers a `SharedPreferences.OnSharedPreferenceChangeListener`
+  in `onResume`, seeds missing factors whenever the service writes one, and
+  removes the listener in `onPause`. It calls `render()` immediately so the
+  coefficient and the `≈` marker update without waiting for the next tick.
+- `onResume` also calls `seed()` as a fallback for factors written while the
+  Activity was paused.
+- No polling, no local broadcast, no shared `PowerEngine`: the service and the
+  Activity keep separate windows and do not add duplicate battery samples.
+
+**Limits.** The screen and notification can still differ slightly in
+smoothing/window averages; the calibration factor and the `≈` state are now
+shared. A firmware/unit change still requires a new calibration window.
+
+**Verified.** Fresh start on the Ace 2 Pro shows `-1.9 W` and `×2.38` with no
+`≈` from the stored factor. The live-listener path is code-reviewed; the
+OnePlus 7 test will confirm it while the Activity stays open.
+
+- Version 0.6 (versionCode 7).
 
 ## Field test (24 h, starts 2026-11-29)
 

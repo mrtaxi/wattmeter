@@ -174,11 +174,11 @@ public final class PowerEngine {
      */
     public void restore(double charging, double discharging,
                         boolean chargingCalibrated, boolean dischargingCalibrated) {
-        if (chargingCalibrated && plausibleFactor(charging)) {
+        if (!calibratedCharging && chargingCalibrated && plausibleFactor(charging)) {
             factorCharging = charging;
             calibratedCharging = true;
         }
-        if (dischargingCalibrated && plausibleFactor(discharging)) {
+        if (!calibratedDischarging && dischargingCalibrated && plausibleFactor(discharging)) {
             factorDischarging = discharging;
             calibratedDischarging = true;
         }

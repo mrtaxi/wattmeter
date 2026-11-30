@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -52,6 +53,15 @@ public class MainActivity extends Activity {
 
     private final PowerEngine engine = new PowerEngine();
     private Snapshot last;
+    private final SharedPreferences.OnSharedPreferenceChangeListener calibrationListener =
+            new SharedPreferences.OnSharedPreferenceChangeListener() {
+                @Override
+                public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
+                    if (!CalibrationStore.isFactorKey(key)) return;
+                    CalibrationStore.seed(engine, MainActivity.this);
+                    render();
+                }
+            };
 
     // now
     private TextView powerView;
@@ -699,6 +709,8 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         registerReceiver(receiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        CalibrationStore.register(this, calibrationListener);
+        CalibrationStore.seed(engine, this);
         refreshState();
         ui.removeCallbacks(refreshTick);
         ui.postDelayed(refreshTick, 1000);
@@ -710,6 +722,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        CalibrationStore.unregister(this, calibrationListener);
         CalibrationStore.save(engine, this);
         unregisterReceiver(receiver);
         ui.removeCallbacks(refreshTick);
