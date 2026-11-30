@@ -62,9 +62,9 @@ Keep this file updated after every milestone.
 | 41 | Shared session CSV row parser and CSV tests | done, CI |
 | 42 | Session series starts at the first plotted row | done, local harness; Ace 2 Pro verified; OnePlus 7 pending |
 | 43 | Chart line breaks at data gaps | done, verified on Ace 2 Pro and OnePlus 7 |
-| 44 | Root toggle as a full-width button | built, device check pending |
-| 45 | Discharge logging enabled by default | built, device check pending |
-| Field test | 24 h run of build 0.6.5 on the Ace 2 Pro | running since 2026-11-30 14:19, no anomalies |
+| 44 | Root toggle as a full-width button | done, verified on Ace 2 Pro |
+| 45 | Discharge logging enabled by default | built; default code-reviewed, fresh-install check pending |
+| Field test | 24 h run of build 0.6.7 on the Ace 2 Pro | restarted 2026-11-30 15:49 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.6.7.apk`, 112 KB, signed V3, package
@@ -1283,7 +1283,9 @@ visible only from the checkbox mark.
 - Version 0.6.6 (versionCode 13).
 
 **Verification.** UI-only change: the three offline suites pass and the APK
-compiles. The Ace 2 Pro check (label, toggle, vendor rows) is pending.
+compiles. Verified on the Ace 2 Pro: the button spans the card width, the
+label flips between `root: on` and `root: off`, and the vendor rows return
+after re-enabling. The no-root device uses the same button with `root: off`.
 
 ## Stage 45 implementation (discharge logging on by default)
 
@@ -1306,13 +1308,14 @@ hint instead of a stored run.
 - Version 0.6.7 (versionCode 14).
 
 **Verification.** Behaviour change only: the three offline suites pass and the
-APK compiles. The Ace 2 Pro check (a start with no stored value writes
-discharge rows; an explicit off stays off) is pending.
+APK compiles. The Ace 2 Pro stores `log_discharge=true` explicitly, so it does
+not exercise the inherited default; a fresh-install/no-key check is still
+pending. The code default and the explicit-off path are covered by review.
 
-## Field test (24 h, latest run 0.6.5, started 2026-11-30 14:19)
+## Field test (24 h, latest run 0.6.7, started 2026-11-30 15:49)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.5 (versionCode 12); the checklist below still applies.
+current run uses 0.6.7 (versionCode 14); the checklist below still applies.
 
 Setup before the run:
 
@@ -1342,7 +1345,8 @@ After the test: inspect `dumpsys activity services`, the notification record,
 `$APP_DATA/files/sessions/`.
 
 Result on 0.6.5 (Ace 2 Pro, 2026-11-30): the manual check found the service,
-notification, CSV and both charts normal; the 24 h run continues.
+notification, CSV and both charts normal. The 0.6.6/0.6.7 installs restarted
+the run; the 0.6.7 field test started at 15:49.
 
 ## Where things live
 
