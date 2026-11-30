@@ -33,6 +33,20 @@ public final class PowerEngine {
     /** Anything above this is treated as a bad sample, not a real phone load. */
     public static final double MAX_POWER_W = 300.0;
 
+    /** Accepted range for a calibration factor (A per raw current unit). */
+    private static final double MIN_FACTOR = 1e-7;
+    private static final double MAX_FACTOR = 0.1;
+
+    /**
+     * Range of a believable factor. Microamp and milliamp devices, and the 2x
+     * charge-pump bus current, all fall inside it; power itself is limited
+     * separately by {@link #MAX_POWER_W}. Calibration and restore share this
+     * check so the two can never disagree.
+     */
+    private static boolean plausibleFactor(double factor) {
+        return factor >= MIN_FACTOR && factor <= MAX_FACTOR;
+    }
+
     public static boolean plausible(double watts) {
         return !Double.isNaN(watts) && !Double.isInfinite(watts)
                 && Math.abs(watts) <= MAX_POWER_W;
@@ -152,6 +166,24 @@ public final class PowerEngine {
         return calibratedDischarging;
     }
 
+    /**
+     * Restores factors captured in an earlier process, so a service restart
+     * does not fall back to the provisional defaults for the first window.
+     * Only a positive, in-range factor is accepted; anything else leaves the
+     * default in place and the engine calibrates from scratch.
+     */
+    public void restore(double charging, double discharging,
+                        boolean chargingCalibrated, boolean dischargingCalibrated) {
+        if (chargingCalibrated && plausibleFactor(charging)) {
+            factorCharging = charging;
+            calibratedCharging = true;
+        }
+        if (dischargingCalibrated && plausibleFactor(discharging)) {
+            factorDischarging = discharging;
+            calibratedDischarging = true;
+        }
+    }
+
     public boolean unitsKnown() {
         return unitsKnown;
     }
@@ -241,7 +273,7 @@ public final class PowerEngine {
         // counter is uAh on this device: 1 uAh/s = 3.6e-3 A
         double slopeA = Math.abs(slope) * 3.6e-3;
         double candidate = slopeA / meanRaw;
-        if (candidate < 1e-7 || candidate > 0.1) return;
+        if (!plausibleFactor(candidate)) return;
 
         boolean charging = last.charging;
         if (charging) {

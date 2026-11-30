@@ -9,6 +9,9 @@
 *.jks
 *.keystore
 .env
+/BUILD-KEY.local.md
+/wattmeter-keystore*
+*.tar.gz*
 
 # Private working log and local test data
 /PROGRESS.md

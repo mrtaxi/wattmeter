@@ -131,6 +131,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         Notify.ensureChannel(this);
         WatchdogJob.ensure(this);
+        CalibrationStore.seed(engine, this);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -709,6 +710,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        CalibrationStore.save(engine, this);
         unregisterReceiver(receiver);
         ui.removeCallbacks(refreshTick);
     }
@@ -785,8 +787,11 @@ public class MainActivity extends Activity {
         row(sb, R.string.label_temp, getString(R.string.value_celsius, last.tempTenths / 10.0));
 
         if (engine.isCalibrated()) {
-            String coeff = getString(R.string.value_coeff, engine.getFactor() * 1000.0)
-                    + " · " + getString(R.string.value_seconds, engine.getWindowSeconds());
+            String coeff = getString(R.string.value_coeff, engine.getFactor() * 1000.0);
+            // A restored factor is valid before a new window has formed.
+            if (engine.getWindowSeconds() > 0) {
+                coeff += " · " + getString(R.string.value_seconds, engine.getWindowSeconds());
+            }
             row(sb, R.string.label_coeff, coeff);
         } else {
             row(sb, R.string.label_calibration,

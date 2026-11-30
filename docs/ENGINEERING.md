@@ -54,6 +54,7 @@ Keep this file updated after every milestone.
 | 33 | Unit-latch fix, 300 W plausibility filter, richer diagnostics | done, verified on device |
 | 34 | History empty state distinguishes no-root from no-samples | done, verified by code review |
 | 35 | BCC/`battery_rm`, remaining mAh/Wh, honest charge protocol | done, verified on device |
+| 36 | Persisted per-mode calibration across restarts | pending device check |
 | Field test | 24 h run of build 0.4 on the device | restarted 2026-11-29 23:45 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -973,6 +974,30 @@ Read-only check on the Ace 2 Pro for the metrics proposed in the ACol review:
   `charge_type=5`, `fast_chg_type=6` and `voocchg_ing=1`; the UI now shows
   USB instead of a false VOOC.
 - Version 0.4 (versionCode 5).
+
+## Stage 36 implementation (persisted calibration)
+
+The engine kept its two factors in memory only, and the service and the
+activity each own an instance. Every service restart (boot, watchdog, charger
+connect) therefore fell back to the provisional defaults for the first window,
+and the screen and the notification could show different numbers.
+
+- `PowerEngine.restore()` accepts a stored factor per mode, but only a positive
+  value inside the plausible range (1e-7 to 0.1 A per raw unit); anything else
+  leaves the default and the engine calibrates from scratch. The range lives in
+  one `plausibleFactor()` helper shared with the calibration itself, so the two
+  checks cannot drift apart.
+- `CalibrationStore` keeps the two factors as strings in the `settings`
+  preferences (a float would lose too much precision near 1e-6), seeds both
+  engines at creation, and saves from the service tick, on service destroy and
+  on activity pause.
+- A factor is written only while it is calibrated, so opening the app briefly
+  can never downgrade a good value captured by the service.
+- The `≈` marker now appears only on a device that has never been calibrated;
+  after the first real calibration it survives restarts.
+- The coefficient line (Now tab and notification) shows the window length only
+  once a new window has formed, because a restored factor is valid immediately.
+- Version 0.5 (versionCode 6).
 
 ## Field test (24 h, starts 2026-11-29)
 

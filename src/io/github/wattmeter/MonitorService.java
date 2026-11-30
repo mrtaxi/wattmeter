@@ -46,6 +46,7 @@ public class MonitorService extends Service {
         @Override
         public void run() {
             if (!running) return;
+            CalibrationStore.save(engine, MonitorService.this);
             Retention.maybeClean(MonitorService.this);
             updateNotification(true);
             handler.postDelayed(this, TICK_MS);
@@ -83,6 +84,7 @@ public class MonitorService extends Service {
     public void onCreate() {
         super.onCreate();
         engine = new PowerEngine();
+        CalibrationStore.seed(engine, this);
         Notify.ensureChannel(this);
         registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         running = true;
@@ -119,6 +121,7 @@ public class MonitorService extends Service {
         running = false;
         alive = false;
         engineState = "service stopped";
+        CalibrationStore.save(engine, this);
         session.stop();
         handler.removeCallbacksAndMessages(null);
         try {

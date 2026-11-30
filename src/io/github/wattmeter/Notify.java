@@ -55,8 +55,12 @@ final class Notify {
         if (engine.isCalibrated()) {
             big.append(" · ").append(c.getString(R.string.notif_coeff,
                     engine.getFactor() * 1000.0));
-            big.append('\n').append(c.getString(R.string.notif_average,
-                    engine.getWindowSeconds(), Math.abs(engine.getAveragePowerW())));
+            // A restored factor is valid before a new window has formed, so the
+            // window average is only meaningful once the window has data.
+            if (engine.getWindowSeconds() > 0) {
+                big.append('\n').append(c.getString(R.string.notif_average,
+                        engine.getWindowSeconds(), Math.abs(engine.getAveragePowerW())));
+            }
         } else {
             big.append(" · ").append(c.getString(R.string.notif_calibrating,
                     engine.getWindowSeconds()));
