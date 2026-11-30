@@ -56,6 +56,7 @@ Keep this file updated after every milestone.
 | 35 | BCC/`battery_rm`, remaining mAh/Wh, honest charge protocol | done, verified on device |
 | 36 | Persisted per-mode calibration across restarts | done, verified on device |
 | 37 | Live calibration sync between service and Activity | built, fresh-start verified |
+| 38 | Calibration persistence throttle, doc wording | pending device check |
 | Field test | 24 h run of build 0.6 on the device | restarted 2026-11-30 10:10 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1000,8 +1001,9 @@ could show different numbers.
 - After the first real calibration the factors survive restarts: power is
   shown without `≈` from the first sample, and the notification matches the
   screen.
-- Only a calibrated factor is written, so opening the app for a few seconds
-  can never overwrite a good value captured by the service.
+- Only a calibrated factor is written: an uncalibrated session never replaces
+  a good value with a default. A calibrated Activity writes its own real
+  measurement on pause as well, and the last writer wins.
 
 **How to check on the device.**
 
@@ -1057,6 +1059,31 @@ and a defined fallback when the service is stopped. It is not part of 0.6.
 OnePlus 7 test will confirm it while the Activity stays open.
 
 - Version 0.6 (versionCode 7).
+
+## Stage 38 implementation (calibration persistence throttle)
+
+**Problem.** `PowerEngine` recomputes the factor on every sample once the
+calibration window is full, so the stored string changed on almost every 5 s
+service tick. Each write rewrote the whole `settings` file (the same file holds
+the other preferences and the cell sample) and woke the Activity listener,
+which called `render()` again. The old `put()` only skipped an identical
+string, which almost never happened.
+
+**Fix.**
+
+- `CalibrationStore.put()` writes on the first calibration and afterwards only
+  when the factor moved by more than 1 %; a smaller change is not worth a disk
+  write and is invisible in the UI.
+- `save()` uses the `prefs(c)` helper introduced in 0.6 instead of calling
+  `getSharedPreferences` directly.
+- The duplicate `seed()` in `Activity.onCreate` is gone; `onResume` already
+  seeds and registers the listener.
+- The class comment and Stage 36 no longer claim that an Activity session can
+  never downgrade a service value: an uncalibrated session writes nothing, but
+  a calibrated Activity writes its own real measurement on pause and the last
+  writer wins.
+
+- Version 0.6.1 (versionCode 8).
 
 ## Field test (24 h, starts 2026-11-29)
 

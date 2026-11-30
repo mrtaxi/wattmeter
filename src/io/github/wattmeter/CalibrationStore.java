@@ -8,15 +8,21 @@ import android.content.SharedPreferences;
  *
  * The engine lives in memory, and both the service and the activity create
  * their own instance, so without this a restart spends the first 60-180 s on
- * provisional values and the screen and the notification disagree. A stored
- * factor is only written while it is calibrated, so a short activity session
- * can never downgrade a good value captured by the service.
+ * provisional values and the screen and the notification disagree.
+ *
+ * Only a calibrated factor is written, so an uncalibrated session never
+ * replaces a good value with a default. If the Activity has calibrated a mode
+ * itself, its factor is written on pause like the service's: both are real
+ * measurements and the last writer wins.
  */
 final class CalibrationStore {
 
     private static final String FILE = "settings";
     private static final String K_CHARGING = "factor_charging";
     private static final String K_DISCHARGING = "factor_discharging";
+
+    /** A change smaller than this relative amount is not worth a disk write. */
+    private static final double SAVE_TOLERANCE = 0.01;
 
     private CalibrationStore() {
     }
@@ -45,7 +51,7 @@ final class CalibrationStore {
     }
 
     static void save(PowerEngine engine, Context c) {
-        SharedPreferences p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        SharedPreferences p = prefs(c);
         SharedPreferences.Editor e = p.edit();
         boolean changed = false;
         if (engine.isCalibratedCharging()) {
@@ -67,12 +73,26 @@ final class CalibrationStore {
         }
     }
 
-    /** Writes only on a real change, so a 5 s tick stays cheap. */
+    /**
+     * Writes on the first calibration and afterwards only when the factor has
+     * moved by more than {@link #SAVE_TOLERANCE}. The engine recomputes it on
+     * every sample, so an exact comparison would touch the disk and wake the
+     * Activity listener on every 5 s tick.
+     */
     private static boolean put(SharedPreferences.Editor e, SharedPreferences p,
                                String key, double value) {
-        String s = Double.toString(value);
-        if (s.equals(p.getString(key, null))) return false;
-        e.putString(key, s);
+        String stored = p.getString(key, null);
+        if (stored != null) {
+            try {
+                double previous = Double.parseDouble(stored);
+                if (previous > 0
+                        && Math.abs(value - previous) <= previous * SAVE_TOLERANCE) {
+                    return false;
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        e.putString(key, Double.toString(value));
         return true;
     }
 }

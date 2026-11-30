@@ -141,7 +141,6 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         Notify.ensureChannel(this);
         WatchdogJob.ensure(this);
-        CalibrationStore.seed(engine, this);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
