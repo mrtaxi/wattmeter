@@ -102,28 +102,22 @@ final class SessionStore {
             try (BufferedReader r = new BufferedReader(new FileReader(f))) {
                 String line = r.readLine(); // header
                 while ((line = r.readLine()) != null) {
-                    String[] v = line.split(",");
-                    if (v.length < 10) continue;
-                    try {
-                        int charging = Integer.parseInt(v[7].trim());
-                        double power = Math.abs(Double.parseDouble(v[9].trim()));
-                        boolean trusted = v.length < 11 || !"0".equals(v[10].trim());
-                        rows++;
-                        if (trusted) trustedRows++;
-                        else untrustedRows++;
-                        if (charging == 1) chargeRows++;
-                        else dischargeRows++;
-                        if (power > maxPower) {
-                            maxPower = power;
-                            maxRow = line;
+                    SessionRow row = SessionRow.parse(line);
+                    if (row == null) continue;
+                    rows++;
+                    if (row.trusted) trustedRows++;
+                    else untrustedRows++;
+                    if (row.charging) chargeRows++;
+                    else dischargeRows++;
+                    if (row.powerW > maxPower) {
+                        maxPower = row.powerW;
+                        maxRow = line;
+                    }
+                    if (row.powerW > PowerEngine.MAX_POWER_W) {
+                        outliers++;
+                        if (outliers <= 8) {
+                            anomalyRows.append("outlier=").append(line).append('\n');
                         }
-                        if (power > PowerEngine.MAX_POWER_W) {
-                            outliers++;
-                            if (outliers <= 8) {
-                                anomalyRows.append("outlier=").append(line).append('\n');
-                            }
-                        }
-                    } catch (NumberFormatException ignored) {
                     }
                 }
             } catch (Exception e) {
@@ -157,22 +151,15 @@ final class SessionStore {
         try (BufferedReader r = new BufferedReader(new FileReader(f))) {
             String line = r.readLine(); // header
             while ((line = r.readLine()) != null) {
-                String[] v = line.split(",");
-                if (v.length < 10) continue;
-                try {
-                    int charging = Integer.parseInt(v[7].trim());
-                    if (mode >= 0 && charging != mode) continue;
-                    // Files written before the flag existed have no 11th column
-                    // and are treated as trusted.
-                    if (v.length >= 11 && "0".equals(v[10].trim())) continue;
-                    long ms = Long.parseLong(v[1].trim());
-                    if (startMs < 0) startMs = ms;
-                    int soc = Integer.parseInt(v[2].trim());
-                    float watts = (float) Math.abs(Double.parseDouble(v[9].trim()));
-                    if (!PowerEngine.plausible(watts)) continue;
-                    points.add(new Point((ms - startMs) / 60000.0, ms, soc, watts));
-                } catch (NumberFormatException ignored) {
-                }
+                SessionRow row = SessionRow.parse(line);
+                if (row == null) continue;
+                if (mode >= 0 && (row.charging ? 1 : 0) != mode) continue;
+                if (!row.trusted) continue;
+                if (startMs < 0) startMs = row.epochMs;
+                float watts = (float) row.powerW;
+                if (!PowerEngine.plausible(watts)) continue;
+                points.add(new Point((row.epochMs - startMs) / 60000.0,
+                        row.epochMs, row.soc, watts));
             }
         } catch (Exception ignored) {
         }

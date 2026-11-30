@@ -22,11 +22,14 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Compile and run TrustedTest
+      - name: Compile and run offline tests
         run: |
           mkdir -p tools/classes
           javac --release 8 -d tools/classes \
             src/io/github/wattmeter/Snapshot.java \
             src/io/github/wattmeter/PowerEngine.java \
-            tools/TrustedTest.java
+            src/io/github/wattmeter/SessionRow.java \
+            tools/TrustedTest.java \
+            tools/SessionRowTest.java
           java -cp tools/classes io.github.wattmeter.TrustedTest
+          java -cp tools/classes io.github.wattmeter.SessionRowTest

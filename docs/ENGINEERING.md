@@ -59,6 +59,7 @@ Keep this file updated after every milestone.
 | 38 | Calibration persistence throttle, doc wording | done, verified on device |
 | 39 | Trusted power rows in CSV and charts | done, verified on Ace 2 Pro; OnePlus 7 check pending |
 | 40 | Trusted default unit on discharge only | done, unit-tested; Ace 2 Pro verified; OnePlus 7 pending |
+| 41 | Shared session CSV row parser and CSV tests | done, CI |
 | Field test | 24 h run of build 0.6.3 on the device | restarted 2026-11-30 12:04 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -155,6 +156,7 @@ All sources live in `src/io/github/wattmeter/`:
 ```
 Snapshot.java        one reading (ts, mV, raw current, raw counter, level, temp, mode)
 PowerEngine.java     calibration, EMA, average power (no Android deps)
+SessionRow.java      one parsed session CSV row, header (no Android deps)
 SessionLog.java      writes the session CSV while the cable is plugged in
 SessionStore.java    reads sessions as Point(t minutes, soc, watts)
 LiveDischarge.java   in-memory discharge buffer (5000 points, no disk)
@@ -1173,6 +1175,32 @@ counter steps in the window) keeps its rows out of the chart. This is
 deliberate: on a pump device those rows cannot be proven correct. The live
 value still shows `≈`.
 
+## Stage 41 implementation (shared session row parser)
+
+**Problem.** Three readers parsed the same CSV line by hand
+(`SessionStore.load`, `SessionStore.diagnostics`, `RunLoader.read`), each with
+its own column checks. The `trusted` rule from 0.6.2 lived in three copies, and
+the CSV contract could not be tested in CI because those classes need
+`android.content.Context`.
+
+**Fix.**
+
+- `SessionRow` (new, no Android dependencies) parses one data row: epoch, SOC,
+  absolute power, mode and the `trusted` flag (a missing 11th column means
+  trusted). It also owns the header string that `SessionLog` writes.
+- `SessionStore.load`, `SessionStore.diagnostics` and `RunLoader.read` use it;
+  their loops now only apply the mode, trust, range and plausibility filters.
+- `DayTimeline` is unchanged: it needs only time and mode and deliberately
+  accepts short rows as time markers.
+- `tools/SessionRowTest.java` (16 checks) covers ten columns, `trusted=1/0`,
+  extra columns, negative power, short and malformed lines, trimmed fields and
+  the header. CI compiles and runs both offline tests.
+
+**Verification.** Both tests pass locally and in CI, and the APK compiles from
+the same sources. No behaviour change.
+
+- No version change (still 0.6.3, versionCode 10).
+
 ## Field test (24 h, latest run 0.6.3, started 2026-11-30 12:04)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
@@ -1249,16 +1277,21 @@ Layout: `../sdk/platform34/android-34-ext12/android.jar`, `../sdk/r8.jar`,
 the keystore path and password come from the `KEYSTORE` and `KS_PASS`
 environment variables; neither is stored in the script.
 
-Tests:
+Tests (pure Java, no Android, also run in CI):
 
 ```
+mkdir -p tools/classes
 javac --release 8 -d tools/classes \
     src/io/github/wattmeter/Snapshot.java \
-    src/io/github/wattmeter/PowerEngine.java tools/TrustedTest.java
+    src/io/github/wattmeter/PowerEngine.java \
+    src/io/github/wattmeter/SessionRow.java \
+    tools/TrustedTest.java tools/SessionRowTest.java
 java -cp tools/classes io.github.wattmeter.TrustedTest
+java -cp tools/classes io.github.wattmeter.SessionRowTest
 ```
 
-`TrustedTest` is pure Java and needs neither Android nor a device. The older
+`TrustedTest` covers the calibration trust rules (23 checks);
+`SessionRowTest` covers the session CSV contract (16 checks). The older
 recorded-CSV replay harness stays local and is not part of the repository.
 
 ### Toolchain pitfalls (already solved)

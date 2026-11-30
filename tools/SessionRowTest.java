@@ -1,0 +1,136 @@
+package io.github.wattmeter;
+
+/**
+ * Offline check of the session CSV contract in {@link SessionRow}.
+ *
+ * Pure Java: no Android, no device access. Run from the repository root:
+ *
+ *   javac --release 8 -d tools/classes \
+ *       src/io/github/wattmeter/SessionRow.java tools/SessionRowTest.java
+ *   java -cp tools/classes io.github.wattmeter.SessionRowTest
+ *
+ * With {@code tools/TrustedTest.java} in the same javac call both tests share
+ * one output directory.
+ */
+public final class SessionRowTest {
+
+    private static int failures;
+
+    public static void main(String[] args) {
+        tenColumnsAreTrusted();
+        flagOneIsTrusted();
+        flagZeroIsNotTrusted();
+        extraColumnsUseTheFlag();
+        negativePowerIsAbsolute();
+        shortLineIsRejected();
+        malformedEpochIsRejected();
+        malformedPowerIsRejected();
+        whitespaceIsTrimmed();
+        headerHasElevenColumns();
+
+        if (failures == 0) {
+            System.out.println("ALL PASS");
+        } else {
+            System.out.println(failures + " FAILURE(S)");
+            System.exit(1);
+        }
+    }
+
+    /** A complete 0.6.2 row without the trusted flag, plus an optional suffix. */
+    private static String row(String suffix) {
+        return "2026-11-30T10:00:00,1000,50,4000,2000,1000000,30.0,1,1,50.00" + suffix;
+    }
+
+    private static void tenColumnsAreTrusted() {
+        SessionRow r = SessionRow.parse(row(""));
+        check("10 columns parsed", true, r != null);
+        if (r == null) return;
+        check("10 columns trusted", true, r.trusted);
+        check("10 columns charging", true, r.charging);
+        check("10 columns epoch", 1000L, r.epochMs);
+        check("10 columns soc", 50, r.soc);
+        check("10 columns power", 50.0, r.powerW);
+    }
+
+    private static void flagOneIsTrusted() {
+        SessionRow r = SessionRow.parse(row(",1"));
+        check("trusted=1", true, r != null && r.trusted);
+    }
+
+    private static void flagZeroIsNotTrusted() {
+        SessionRow r = SessionRow.parse(row(",0"));
+        check("trusted=0", true, r != null && !r.trusted);
+    }
+
+    private static void extraColumnsUseTheFlag() {
+        SessionRow zero = SessionRow.parse(row(",0,extra"));
+        SessionRow one = SessionRow.parse(row(",1,extra"));
+        check("extra columns, trusted=0", true, zero != null && !zero.trusted);
+        check("extra columns, trusted=1", true, one != null && one.trusted);
+    }
+
+    private static void negativePowerIsAbsolute() {
+        SessionRow r = SessionRow.parse(
+                "2026-11-30T10:00:00,1000,50,4000,2000,1000000,30.0,0,0,-12.50,1");
+        check("negative power is absolute", 12.5, r == null ? -1 : r.powerW);
+    }
+
+    private static void shortLineIsRejected() {
+        check("short line", true, SessionRow.parse("a,b,c") == null);
+    }
+
+    private static void malformedEpochIsRejected() {
+        check("bad epoch", true,
+                SessionRow.parse("x,not-a-number,50,4000,2000,1000000,30.0,1,1,50.00,1") == null);
+    }
+
+    private static void malformedPowerIsRejected() {
+        check("bad power", true,
+                SessionRow.parse("2026-11-30T10:00:00,1000,50,4000,2000,1000000,30.0,1,1,-,1") == null);
+    }
+
+    private static void whitespaceIsTrimmed() {
+        SessionRow r = SessionRow.parse(
+                "2026-11-30T10:00:00,1000,50,4000,2000,1000000,30.0, 1 ,1,50.00, 1 ");
+        check("trimmed flag", true, r != null && r.trusted && r.charging);
+    }
+
+    private static void headerHasElevenColumns() {
+        check("header columns", 11, SessionRow.HEADER.split(",", -1).length);
+    }
+
+    private static void check(String name, boolean expected, boolean actual) {
+        if (expected == actual) {
+            System.out.println("PASS " + name);
+        } else {
+            failures++;
+            System.out.println("FAIL " + name + " expected " + expected + " got " + actual);
+        }
+    }
+
+    private static void check(String name, int expected, int actual) {
+        check(name, expected == actual);
+    }
+
+    private static void check(String name, long expected, long actual) {
+        check(name, expected == actual);
+    }
+
+    private static void check(String name, double expected, double actual) {
+        if (Math.abs(expected - actual) < 1e-9) {
+            System.out.println("PASS " + name);
+        } else {
+            failures++;
+            System.out.println("FAIL " + name + " expected " + expected + " got " + actual);
+        }
+    }
+
+    private static void check(String name, boolean ok) {
+        if (ok) {
+            System.out.println("PASS " + name);
+        } else {
+            failures++;
+            System.out.println("FAIL " + name);
+        }
+    }
+}

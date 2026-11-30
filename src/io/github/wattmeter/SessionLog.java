@@ -47,8 +47,7 @@ final class SessionLog {
         file = new File(dir, "session-" + name.format(new Date()) + ".csv");
         try {
             out = new BufferedWriter(new FileWriter(file, true));
-            out.write("time_iso,epoch_ms,soc,voltage_mv,current_raw,"
-                    + "charge_uah,temp_c,charging,plugged,power_w,trusted\n");
+            out.write(SessionRow.HEADER + "\n");
             out.flush();
             active = file;
         } catch (Exception e) {

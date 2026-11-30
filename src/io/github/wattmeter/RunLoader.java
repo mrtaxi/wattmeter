@@ -106,19 +106,12 @@ final class RunLoader {
         try (BufferedReader r = new BufferedReader(new FileReader(f))) {
             String line = r.readLine(); // header
             while ((line = r.readLine()) != null) {
-                String[] v = line.split(",");
-                if (v.length < 10) continue;
-                if (v.length >= 11 && "0".equals(v[10].trim())) continue;
-                try {
-                    long ms = Long.parseLong(v[1].trim());
-                    if (ms < from) continue;
-                    int soc = Integer.parseInt(v[2].trim());
-                    boolean charging = "1".equals(v[7].trim());
-                    float watts = (float) Math.abs(Double.parseDouble(v[9].trim()));
-                    if (!PowerEngine.plausible(watts)) continue;
-                    out.add(new Row(ms, charging, soc, watts));
-                } catch (NumberFormatException ignored) {
-                }
+                SessionRow row = SessionRow.parse(line);
+                if (row == null || !row.trusted) continue;
+                if (row.epochMs < from) continue;
+                float watts = (float) row.powerW;
+                if (!PowerEngine.plausible(watts)) continue;
+                out.add(new Row(row.epochMs, row.charging, row.soc, watts));
             }
         } catch (Exception ignored) {
         }
