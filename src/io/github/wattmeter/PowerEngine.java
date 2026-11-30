@@ -191,16 +191,22 @@ public final class PowerEngine {
     /**
      * True when the power of the current mode can be plotted: the factor was
      * calibrated for that mode, or the unit was confirmed by a large raw
-     * sample and the default 1:1 microamp factor is still in use.
+     * sample and the default 1:1 microamp factor is still in use on discharge.
      *
      * A calibration does not confirm the unit by itself: on a milliamp device
-     * the default stays wrong for the other, still uncalibrated mode.
+     * the default stays wrong for the other, still uncalibrated mode. The
+     * default is also unsafe while charging on a microamp device with a charge
+     * pump, where the reported current can differ from the battery current by
+     * the pump ratio; that mode has to calibrate before its rows are plotted.
      */
     public boolean isTrusted() {
         if (lastMs == 0) return false;
         boolean calibrated = lastCharging ? calibratedCharging : calibratedDischarging;
-        // Without calibration the factor is never modified from the default.
-        return calibrated || (unitsKnown && getFactor() == DEFAULT_UA);
+        if (calibrated) return true;
+        // The 1:1 microamp default is exact on discharge: there is no charge
+        // pump between the battery and the gauge. While charging, a pump can
+        // scale the reported current, so only a real calibration is trusted.
+        return !lastCharging && unitsKnown && getFactor() == DEFAULT_UA;
     }
 
     /** Compact state for a support report; includes raw values and factors. */

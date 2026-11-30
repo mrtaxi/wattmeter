@@ -175,6 +175,9 @@ are documented in [docs/ENGINEERING.md](docs/ENGINEERING.md).
   discharge (and vice versa). A mode that has never been calibrated stays
   provisional for at least 60–180 s, and longer while the counter does not
   step (very low current).
+- On a microamp device the default unit is trusted on discharge only. While
+  charging, a charge pump can scale the reported current, so charging rows are
+  charted after that mode calibrates; the live value shows `≈` until then.
 - A force-stop by the user cannot be recovered by any job, alarm or boot
   receiver; Android blocks the app until the user opens it again.
 - Some OEM battery managers freeze foreground services aggressively. The

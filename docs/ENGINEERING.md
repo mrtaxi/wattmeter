@@ -58,10 +58,11 @@ Keep this file updated after every milestone.
 | 37 | Live calibration sync between service and Activity | built, fresh-start verified |
 | 38 | Calibration persistence throttle, doc wording | done, verified on device |
 | 39 | Trusted power rows in CSV and charts | done, verified on Ace 2 Pro; OnePlus 7 check pending |
-| Field test | 24 h run of build 0.6.2 on the device | restarted 2026-11-30 11:55 |
+| 40 | Trusted default unit on discharge only | done, unit-tested; Ace 2 Pro verified; OnePlus 7 pending |
+| Field test | 24 h run of build 0.6.3 on the device | restarted 2026-11-30 12:04 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.2.apk`, 107 KB, signed V3, package
+APK: `build/wattmeter-0.6.3.apk`, 107 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1127,12 +1128,39 @@ discharge case).
 - Diagnostics: `units_known` is renamed to `unit_by_magnitude`, `trusted` is
   added, and the session summary reports `trusted_rows` / `untrusted_rows`.
 
-**Limits.** The flag assumes the raw unit is stable per device. A microamp
-device with a charge pump still trusts the 1:1 default (off by the pump factor
-until calibration); the screen shows `≈` meanwhile. Old rows keep any existing
-artefact because their flag is unknown.
+**Limits.** The flag assumes the raw unit is stable per device. 0.6.2 trusted
+the unit-confirmed default in both directions; a charge pump can scale the
+reported charging current, which Stage 40 fixes by trusting the default on
+discharge only. Old rows keep any existing artefact because their flag is
+unknown.
 
 - Version 0.6.2 (versionCode 9).
+
+## Stage 40 implementation (default unit trusted on discharge only)
+
+**Problem.** Stage 39 trusted the unit-confirmed 1:1 microamp default in both
+directions. On a microamp device with a charge pump the reported charging
+current can differ from the battery current by the pump ratio, so those rows
+were written with `trusted=1` while the screen still showed `≈`: the CSV and
+the chart displayed a value that was off until charging calibrated.
+
+**Fix.**
+
+- `isTrusted()` still returns true for a calibrated mode, but the
+  unit-confirmed default is accepted only on discharge (`!lastCharging`).
+- Discharge has no charge pump between the battery and the gauge, so the 1:1
+  default is exact there; a milliamp device still fails the `unitsKnown` test
+  and stays untrusted.
+- While charging on a microamp device the first rows are written with
+  `trusted=0` and skipped by the charts until that mode calibrates, matching
+  the `≈` marker. Once the mode calibrates, the stored factor makes later rows
+  trusted as before.
+- Version 0.6.3 (versionCode 10).
+
+**Limits.** A charge session that never calibrates (very low current, no four
+counter steps in the window) keeps its rows out of the chart. This is
+deliberate: on a pump device those rows cannot be proven correct. The live
+value still shows `≈`.
 
 ## Field test (24 h, starts 2026-11-29)
 
