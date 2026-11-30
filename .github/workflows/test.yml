@@ -1,0 +1,32 @@
+name: Offline tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trusted-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Compile and run TrustedTest
+        run: |
+          mkdir -p tools/classes
+          javac --release 8 -d tools/classes \
+            src/io/github/wattmeter/Snapshot.java \
+            src/io/github/wattmeter/PowerEngine.java \
+            tools/TrustedTest.java
+          java -cp tools/classes io.github.wattmeter.TrustedTest

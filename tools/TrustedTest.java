@@ -20,7 +20,10 @@ public final class TrustedTest {
         microampDischargeDefaultIsTrusted();
         microampChargeDefaultIsNotTrusted();
         calibratedChargeIsTrusted();
+        calibratedDischargeIsTrusted();
         milliampModesAreNotTrusted();
+        milliampCalibrationDoesNotConfirmUnit();
+        microampChargeCalibrationKeepsDischargeTrusted();
         modeSwitchDropsChargeTrust();
         sampleAboveThresholdConfirmsUnit();
 
@@ -58,6 +61,13 @@ public final class TrustedTest {
         check("calibrated charge", true, e.isTrusted());
     }
 
+    private static void calibratedDischargeIsTrusted() {
+        PowerEngine e = new PowerEngine();
+        e.restore(PowerEngine.DEFAULT_UA, PowerEngine.DEFAULT_UA, false, true);
+        e.add(sample(1_000_000, 4000, 2_000, 1_000_000, false, false));
+        check("calibrated discharge", true, e.isTrusted());
+    }
+
     private static void milliampModesAreNotTrusted() {
         PowerEngine e = new PowerEngine();
         e.add(sample(1_000_000, 4300, -2_000, 1_000_000, true, true));
@@ -66,6 +76,27 @@ public final class TrustedTest {
         PowerEngine d = new PowerEngine();
         d.add(sample(1_000_000, 4000, 2_000, 1_000_000, false, false));
         check("mA discharge default", false, d.isTrusted());
+    }
+
+    /**
+     * The regression that 0.6.2 fixed: a real calibration used to confirm the
+     * unit, which then trusted the milliamp default for the other mode.
+     */
+    private static void milliampCalibrationDoesNotConfirmUnit() {
+        PowerEngine e = new PowerEngine();
+        calibrate(e, 2_430, 27_000);
+        check("mA charge calibrated", true, e.isCalibratedCharging());
+        check("mA unit not confirmed by calibration", false, e.unitsKnown());
+        e.add(sample(1_200_000, 4400, 300, 108_000, false, false));
+        check("mA discharge after charge calibration", false, e.isTrusted());
+    }
+
+    private static void microampChargeCalibrationKeepsDischargeTrusted() {
+        PowerEngine e = new PowerEngine();
+        calibrate(e, 996_000, 5_533);
+        check("uA charge calibrated", true, e.isCalibratedCharging());
+        e.add(sample(1_200_000, 4000, 51_400, 1_200_000, false, false));
+        check("uA discharge after charge calibration", true, e.isTrusted());
     }
 
     private static void modeSwitchDropsChargeTrust() {
@@ -83,6 +114,13 @@ public final class TrustedTest {
         e.add(sample(1_005_000, 4000, 20_001, 1_000_000, false, false));
         check("above threshold", true, e.unitsKnown());
         check("uA discharge after threshold", true, e.isTrusted());
+    }
+
+    /** Five samples over 80 s, enough for recalibrate() to fill its window. */
+    private static void calibrate(PowerEngine e, int raw, int chargeStep) {
+        for (int i = 0; i <= 4; i++) {
+            e.add(sample(1_000_000 + i * 20_000L, 4300, raw, i * chargeStep, true, true));
+        }
     }
 
     private static Snapshot sample(long ms, int mv, int raw, int charge,
