@@ -73,7 +73,7 @@ Keep this file updated after every milestone.
 | 52 | Session row validation | done, verified on Ace 2 Pro; 0.6.10 |
 | 53 | SessionLog naming and failure handling | done, verified on Ace 2 Pro; 0.6.10 |
 | 54 | Display without charge counter | done, unit-tested; 0.6.10 |
-| 55 | Charging job and direct boot start | done, verified on Ace 2 Pro + OnePlus 7 job; boot check pending |
+| 55 | Charging job and direct boot start | done, verified on Ace 2 Pro + OnePlus 7 |
 | 56 | Charging job diagnostics | done, verified on Ace 2 Pro + OnePlus 7 |
 | 57 | High-priority charging job with 2 min deadline | done, verified on Ace 2 Pro + OnePlus 7; near-instant |
 | Field test | 24 h run of build 0.6.12 on the Ace 2 Pro | restarted 2026-12-01 19:09 |
@@ -1558,8 +1558,10 @@ as job 1002 with `CHARGING` and `PERSISTED`. After Stop and a simulated AC
 connection the service started, the monitor notification (id 1) appeared,
 `last_service_start` updated and `last_watchdog` stayed unchanged. On the
 OnePlus 7 API 29 the job started at 18:58:34, about 3m43 after the cable; the
-monitor notification appeared and the charge session was trusted. The reboot
-check is still pending.
+monitor notification appeared and the charge session was trusted. On the
+OnePlus 7 a reboot also restored the monitor; the immediate start is consistent
+with the direct `BootReceiver` foreground start, though the persisted watchdog
+is an alternative path and was not isolated.
 
 ## Stage 56 implementation (charging-job diagnostics)
 
