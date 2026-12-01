@@ -44,7 +44,8 @@ jobs:
             tools/MissingCounterTest.java \
             tools/CellsHistoryTest.java \
             tools/DayTimelineTest.java \
-            tools/CommandRunnerTest.java
+            tools/CommandRunnerTest.java \
+            tools/CalibrationTest.java
           java -cp tools/classes io.github.wattmeter.TrustedTest
           java -cp tools/classes io.github.wattmeter.SessionRowTest
           java -cp tools/classes io.github.wattmeter.ChartGapTest
@@ -55,6 +56,7 @@ jobs:
           java -cp tools/classes io.github.wattmeter.CellsHistoryTest
           java -cp tools/classes io.github.wattmeter.DayTimelineTest
           java -cp tools/classes io.github.wattmeter.CommandRunnerTest
+          java -cp tools/classes io.github.wattmeter.CalibrationTest
 
   android-smoke:
     runs-on: ubuntu-latest
