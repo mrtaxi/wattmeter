@@ -1786,7 +1786,7 @@ accepted output with any exit code.
 **Verification.** The new test covers normal output, stderr merging, empty and
 over-cap output, nonzero exit, a missing command and a command that outlives
 its timeout. The signed `0.6.16-dev` APK builds (120,360 bytes, SHA-256
-`50549535b2f80d650ae692415272a063737e67eb56ffcafd3e6920e843d654c4`).
+`c3d733e2fe623c8b49494e68f39969f5495f8414041aeb5b91056505de0f9829`).
 CI passed on 2026-12-01 (run 46742353695; the interrupt-preserving follow-up
 `6796b1e` also passed in run 46742657071); the device check is pending.
 

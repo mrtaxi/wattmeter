@@ -201,10 +201,10 @@ final class RootReader {
 
     private static List<String> exec(String script, long timeoutMs) throws Exception {
         String[] candidates = {"su", "/system/bin/su", "/debug_ramdisk/su", "/system/xbin/su"};
-        long deadline = System.currentTimeMillis() + timeoutMs;
+        long deadline = System.nanoTime() + timeoutMs * 1_000_000L;
         Exception last = null;
         for (String su : candidates) {
-            long remaining = deadline - System.currentTimeMillis();
+            long remaining = (deadline - System.nanoTime()) / 1_000_000L;
             if (remaining <= 0) break;
             try {
                 CommandRunner.Result r = CommandRunner.run(
