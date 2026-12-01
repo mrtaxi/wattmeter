@@ -1869,7 +1869,8 @@ and restored it on the next process start.
 `9a9a32474ebc0a82cd9aaac1f8f9cdd8e6a0d3713b5cbc0d1b9e65e0c5c0746d`). Four
 recorded Ace charge/discharge sessions were replayed through the new engine:
 each calibrated on real data, with factors in the expected 0.0016-0.0023
-range and no calibration loss. CI and a device display check are pending.
+range and no calibration loss. CI passed on 2026-12-01 (run 46753805981); a
+device display check is pending.
 
 ## Field test (24 h, latest run 0.6.17, started 2026-12-01 22:32)
 
