@@ -245,6 +245,11 @@ The exported file contains the same fields as the list above. Review it before
 attaching; it never includes full session contents or identifiers, but it does show
 your exact model and build.
 
+## Contributing
+
+Read [AGENTS.md](AGENTS.md) before changing a version, committing a release or
+pushing a tag. It defines the release flow and the files that must stay local.
+
 ## License
 
 Copyright (C) 2026 mrtaxi.
