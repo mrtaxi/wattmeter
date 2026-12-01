@@ -23,6 +23,12 @@ final class SessionLog {
     private final SimpleDateFormat name =
             new SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.US);
 
+    /**
+     * Serializes session creation/close with retention deletion. Both the
+     * writer and the cleanup workers live in the same process.
+     */
+    static final Object FILE_LOCK = new Object();
+
     private BufferedWriter out;
     private File file;
     private long lastWriteElapsed;
@@ -46,36 +52,38 @@ final class SessionLog {
         File dir = new File(c.getFilesDir(), "sessions");
         if (!dir.exists() && !dir.mkdirs()) return;
 
-        String base = "session-" + name.format(new Date());
-        File candidate = new File(dir, base + ".csv");
-        int suffix = 1;
-        while (candidate.exists()) {
-            candidate = new File(dir, base + "-" + suffix + ".csv");
-            suffix++;
-        }
-
-        BufferedWriter w = null;
-        try {
-            // A fresh file: exactly one header, even if the name had to be
-            // extended to avoid a collision.
-            w = new BufferedWriter(new FileWriter(candidate, false));
-            w.write(SessionRow.HEADER + "\n");
-            w.flush();
-            out = w;
-            file = candidate;
-            // Negative base so the first sample writes even at uptime 0.
-            lastWriteElapsed = -1500;
-            active = candidate;
-        } catch (Exception e) {
-            if (w != null) {
-                try {
-                    w.close();
-                } catch (Exception ignored) {
-                }
+        synchronized (FILE_LOCK) {
+            String base = "session-" + name.format(new Date());
+            File candidate = new File(dir, base + ".csv");
+            int suffix = 1;
+            while (candidate.exists()) {
+                candidate = new File(dir, base + "-" + suffix + ".csv");
+                suffix++;
             }
-            candidate.delete();
-            out = null;
-            file = null;
+
+            BufferedWriter w = null;
+            try {
+                // A fresh file: exactly one header, even if the name had to be
+                // extended to avoid a collision.
+                w = new BufferedWriter(new FileWriter(candidate, false));
+                w.write(SessionRow.HEADER + "\n");
+                w.flush();
+                out = w;
+                file = candidate;
+                // Negative base so the first sample writes even at uptime 0.
+                lastWriteElapsed = -1500;
+                active = candidate;
+            } catch (Exception e) {
+                if (w != null) {
+                    try {
+                        w.close();
+                    } catch (Exception ignored) {
+                    }
+                }
+                candidate.delete();
+                out = null;
+                file = null;
+            }
         }
     }
 
@@ -101,26 +109,31 @@ final class SessionLog {
     synchronized void stop() {
         BufferedWriter w = out;
         out = null;
-        if (active != null && active.equals(file)) active = null;
-        if (w == null) return;
-        try {
-            w.flush();
-        } catch (Exception ignored) {
-        }
-        try {
-            w.close();
-        } catch (Exception ignored) {
+        synchronized (FILE_LOCK) {
+            if (active != null && active.equals(file)) active = null;
+            if (w != null) {
+                try {
+                    w.flush();
+                } catch (Exception ignored) {
+                }
+                try {
+                    w.close();
+                } catch (Exception ignored) {
+                }
+            }
         }
     }
 
     private void closeFailed() {
-        if (out != null) {
-            try {
-                out.close();
-            } catch (Exception ignored) {
+        synchronized (FILE_LOCK) {
+            if (out != null) {
+                try {
+                    out.close();
+                } catch (Exception ignored) {
+                }
             }
+            out = null;
+            if (active != null && active.equals(file)) active = null;
         }
-        out = null;
-        if (active != null && active.equals(file)) active = null;
     }
 }

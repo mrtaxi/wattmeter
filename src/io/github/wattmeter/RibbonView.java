@@ -11,7 +11,7 @@ import java.util.List;
 /** A 24-hour ribbon: charge segments in lime, discharge in grey, now at the right edge. */
 final class RibbonView extends View {
 
-    private List<DayTimeline.Segment> segments;
+    private List<DayTimelineBuilder.Segment> segments;
     private long nowMs;
 
     private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -31,7 +31,7 @@ final class RibbonView extends View {
         marker.setStrokeWidth(dp(1.4f));
     }
 
-    void setData(List<DayTimeline.Segment> segments, long nowMs) {
+    void setData(List<DayTimelineBuilder.Segment> segments, long nowMs) {
         this.segments = segments;
         this.nowMs = nowMs;
         invalidate();
@@ -49,7 +49,7 @@ final class RibbonView extends View {
         canvas.drawRoundRect(0, top, w, top + barH, dp(5), dp(5), track);
 
         if (segments != null) {
-            for (DayTimeline.Segment s : segments) {
+            for (DayTimelineBuilder.Segment s : segments) {
                 float x1 = w * (s.start - from) / (24f * 3600_000L);
                 float x2 = w * (s.end - from) / (24f * 3600_000L);
                 x1 = Math.max(0, Math.min(w, x1));

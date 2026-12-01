@@ -1077,7 +1077,7 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                final List<DayTimeline.Segment> segs =
+                final List<DayTimelineBuilder.Segment> segs =
                         DayTimeline.build(MainActivity.this, System.currentTimeMillis());
                 final long at = System.currentTimeMillis();
                 runOnUiThread(new Runnable() {
@@ -1391,8 +1391,7 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                final int deleted = Retention.deleteOlderThan(MainActivity.this,
-                        System.currentTimeMillis() - days * Retention.DAY_MS);
+                final int deleted = Retention.deleteByPolicy(MainActivity.this);
                 if (deleted == 0) return;
                 runOnUiThread(new Runnable() {
                     @Override

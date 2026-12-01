@@ -8,6 +8,11 @@ import java.io.File;
  * Deletes old session CSV files. Health history under files/history and the
  * settings file are never touched, and the session that is being written is
  * always kept.
+ *
+ * Opening and deleting session files is serialized with
+ * {@link SessionLog#FILE_LOCK}, so a new session cannot appear between the
+ * active-file snapshot and the deletion loop, and a cleanup launched before a
+ * policy change applies the current policy when it finally runs.
  */
 final class Retention {
 
@@ -52,38 +57,41 @@ final class Retention {
      * preference and only spawns a worker when a day has passed.
      */
     static void maybeClean(final Context c) {
-        final int days = Prefs.retentionDays(c);
-        if (days <= 0) return;
+        if (Prefs.retentionDays(c) <= 0) return;
         long now = System.currentTimeMillis();
         if (now - Prefs.lastCleanup(c) < DAY_MS) return;
         Prefs.setLastCleanup(c, now);
         final Context app = c.getApplicationContext();
-        final long cutoff = now - days * DAY_MS;
         new Thread(new Runnable() {
             @Override
             public void run() {
-                deleteOlderThan(app, cutoff);
+                deleteByPolicy(app);
             }
         }, "retention").start();
     }
 
-    static int deleteOlderThan(Context c, long cutoff) {
-        File active = SessionLog.activeFile();
-        File[] list = SessionStore.dir(c).listFiles();
-        int deleted = 0;
-        if (list != null) {
-            for (File f : list) {
-                if (!f.isFile() || !f.getName().endsWith(".csv")) continue;
-                if (active != null && active.equals(f)) continue;
-                if (f.lastModified() >= cutoff) continue;
-                if (f.delete()) deleted++;
-            }
+    /**
+     * Deletes sessions older than the policy in force when the deletion lock
+     * is acquired. A cleanup queued before the user selected "forever" sees
+     * zero days and does nothing.
+     */
+    static int deleteByPolicy(Context c) {
+        synchronized (SessionLog.FILE_LOCK) {
+            int days = Prefs.retentionDays(c);
+            if (days <= 0) return 0;
+            long cutoff = System.currentTimeMillis() - days * DAY_MS;
+            return deleteLocked(c, cutoff, false);
         }
-        return deleted;
     }
 
     /** Manual purge: every session goes except the one being written now. */
     static int cleanAllButCurrent(Context c) {
+        synchronized (SessionLog.FILE_LOCK) {
+            return deleteLocked(c, 0, true);
+        }
+    }
+
+    private static int deleteLocked(Context c, long cutoff, boolean all) {
         File active = SessionLog.activeFile();
         File[] list = SessionStore.dir(c).listFiles();
         int deleted = 0;
@@ -91,6 +99,7 @@ final class Retention {
             for (File f : list) {
                 if (!f.isFile() || !f.getName().endsWith(".csv")) continue;
                 if (active != null && active.equals(f)) continue;
+                if (!all && f.lastModified() >= cutoff) continue;
                 if (f.delete()) deleted++;
             }
         }

@@ -78,6 +78,7 @@ Keep this file updated after every milestone.
 | 57 | High-priority charging job with 2 min deadline | done, verified on Ace 2 Pro + OnePlus 7; near-instant |
 | 58 | Unsigned Android smoke build (review #12, part 1) | done, local + CI; 0.6.13 |
 | 59 | Cell history write serialization (review #9) | done, verified on Ace 2 Pro; 0.6.13 |
+| 60 | Day timeline ordering and retention serialization (review #10) | unit-tested + CI; device check pending |
 | Field test | 24 h run of build 0.6.13 on the Ace 2 Pro | restarted 2026-12-01 19:53 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1676,6 +1677,35 @@ compiles the Android wrapper, runs all eight suites, and passed on 2026-12-01
 showed all six stored rows with the newest sample (`30.11 21:21`, cycles 1175)
 and the existing data was preserved.
 
+## Stage 60 implementation (timeline ordering and retention serialization)
+
+**Problem.** `DayTimeline` iterated `listFiles()` in directory order and merged
+segments in that order. An older file after a newer one produced a negative
+gap, and merging could move a segment end backwards. `Retention` snapshotted
+the active file and cutoff before deleting: a manual purge could delete a
+session that started after the snapshot, and a cleanup queued before the user
+selected "forever" could still apply the old rule. Session creation and
+deletion were not serialized.
+
+**Fix.**
+
+- The timeline core moved to `DayTimelineBuilder`, a pure Java class.
+- `merge` sorts by start and end before merging, and a same-mode merge uses
+  `max(last.end, s.end)`, so an end can never move backwards.
+- `SessionLog.FILE_LOCK` serializes session creation and close with retention
+  deletion. Both sides run in the same process.
+- `Retention.deleteByPolicy` reads the current retention setting while holding
+  the lock and returns immediately for "keep forever"; the manual settings path
+  uses the same method. `cleanAllButCurrent` deletes under the lock, so a newly
+  started session cannot be removed.
+- No version bump.
+
+**Verification.** `DayTimelineTest` adds 17 checks: unsorted input, merge-end
+growth, mode and gap splits, file order, blip filtering and a missing
+directory. All nine offline suites pass (151 checks); the signed development
+APK compiles. CI and the retention/ribbon device check are pending the next
+install.
+
 ## Field test (24 h, latest run 0.6.13, started 2026-12-01 19:53)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
@@ -1768,9 +1798,11 @@ javac --release 8 -d tools/classes \
     src/io/github/wattmeter/ChartBucket.java \
     src/io/github/wattmeter/CellAge.java \
     src/io/github/wattmeter/CellsHistoryFile.java \
+    src/io/github/wattmeter/DayTimelineBuilder.java \
     tools/TrustedTest.java tools/SessionRowTest.java tools/ChartGapTest.java \
     tools/ChartBucketTest.java tools/ClockRollbackTest.java tools/CellAgeTest.java \
-    tools/MissingCounterTest.java tools/CellsHistoryTest.java
+    tools/MissingCounterTest.java tools/CellsHistoryTest.java \
+    tools/DayTimelineTest.java
 java -cp tools/classes io.github.wattmeter.TrustedTest
 java -cp tools/classes io.github.wattmeter.SessionRowTest
 java -cp tools/classes io.github.wattmeter.ChartGapTest
@@ -1779,6 +1811,7 @@ java -cp tools/classes io.github.wattmeter.ClockRollbackTest
 java -cp tools/classes io.github.wattmeter.CellAgeTest
 java -cp tools/classes io.github.wattmeter.MissingCounterTest
 java -cp tools/classes io.github.wattmeter.CellsHistoryTest
+java -cp tools/classes io.github.wattmeter.DayTimelineTest
 ```
 
 `TrustedTest` covers the calibration trust rules (23 checks);
@@ -1788,8 +1821,10 @@ bucket guard (13 checks); `ClockRollbackTest` covers the monotonic-time split
 (12 checks); `CellAgeTest` covers the cell-sample age (9 checks);
 `MissingCounterTest` covers the counter-less display path (12 checks);
 `CellsHistoryTest` covers the cell-history write lock, old five-column files,
-crash-truncated lines and newest-first loading (27 checks). The older
-recorded-CSV replay harness stays local and is not part of the repository.
+crash-truncated lines and newest-first loading (27 checks); `DayTimelineTest`
+covers unsorted segments, merge-end growth, mode/gap splits, file order and
+blips (17 checks). The older recorded-CSV replay harness stays local and is
+not part of the repository.
 
 ### Toolchain pitfalls (already solved)
 
