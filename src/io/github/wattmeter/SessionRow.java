@@ -11,7 +11,7 @@ package io.github.wattmeter;
  * charge_uah, temp_c, charging, plugged, power_w[, trusted]}. Files written
  * before 0.6.2 have no {@code trusted} column and are treated as trusted.
  */
-final class SessionRow {
+final class SessionRow implements Comparable<SessionRow> {
 
     static final int MIN_COLUMNS = 10;
 
@@ -49,5 +49,11 @@ final class SessionRow {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /** Stored sessions are ordered by wall clock before the series is built. */
+    @Override
+    public int compareTo(SessionRow other) {
+        return Long.compare(epochMs, other.epochMs);
     }
 }

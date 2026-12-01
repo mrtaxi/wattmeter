@@ -6,6 +6,7 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -147,7 +148,7 @@ final class SessionStore {
     static List<Point> load(File f, int mode) {
         List<Point> points = new ArrayList<>();
         if (f == null || !f.isFile()) return points;
-        long startMs = -1;
+        List<SessionRow> rows = new ArrayList<>();
         try (BufferedReader r = new BufferedReader(new FileReader(f))) {
             String line = r.readLine(); // header
             while ((line = r.readLine()) != null) {
@@ -155,15 +156,19 @@ final class SessionStore {
                 if (row == null) continue;
                 if (mode >= 0 && (row.charging ? 1 : 0) != mode) continue;
                 if (!row.trusted) continue;
-                float watts = (float) row.powerW;
-                if (!PowerEngine.plausible(watts)) continue;
-                // The axis starts at the first row that is actually plotted;
-                // an implausible trusted row must not shift it.
-                if (startMs < 0) startMs = row.epochMs;
-                points.add(new Point((row.epochMs - startMs) / 60000.0,
-                        row.epochMs, row.soc, watts));
+                if (!PowerEngine.plausible((float) row.powerW)) continue;
+                rows.add(row);
             }
         } catch (Exception ignored) {
+        }
+        if (rows.isEmpty()) return points;
+        // A wall-clock rollback can leave the file rows out of order. Sorting
+        // before the series is built keeps Point.t non-negative and monotonic.
+        Collections.sort(rows);
+        long startMs = rows.get(0).epochMs;
+        for (SessionRow row : rows) {
+            points.add(new Point((row.epochMs - startMs) / 60000.0,
+                    row.epochMs, row.soc, (float) row.powerW));
         }
         return points;
     }

@@ -1,5 +1,9 @@
 package io.github.wattmeter;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Offline check of the session CSV contract in {@link SessionRow}.
  *
@@ -26,6 +30,7 @@ public final class SessionRowTest {
         malformedEpochIsRejected();
         malformedPowerIsRejected();
         whitespaceIsTrimmed();
+        rowsSortByEpoch();
         headerHasElevenColumns();
 
         if (failures == 0) {
@@ -93,6 +98,23 @@ public final class SessionRowTest {
         SessionRow r = SessionRow.parse(
                 "2026-11-30T10:00:00,1000,50,4000,2000,1000000,30.0, 1 ,1,50.00, 1 ");
         check("trimmed flag", true, r != null && r.trusted && r.charging);
+    }
+
+    private static void rowsSortByEpoch() {
+        List<SessionRow> rows = new ArrayList<>();
+        rows.add(SessionRow.parse(rowAt(3000)));
+        rows.add(SessionRow.parse(rowAt(1000)));
+        rows.add(SessionRow.parse(rowAt(2000)));
+        check("sort rows parsed", true,
+                rows.get(0) != null && rows.get(1) != null && rows.get(2) != null);
+        Collections.sort(rows);
+        check("sort first epoch", 1000L, rows.get(0).epochMs);
+        check("sort last epoch", 3000L, rows.get(2).epochMs);
+    }
+
+    private static String rowAt(long epoch) {
+        return "2026-11-30T10:00:00," + epoch
+                + ",50,4000,2000,1000000,30.0,1,1,50.00,1";
     }
 
     private static void headerHasElevenColumns() {

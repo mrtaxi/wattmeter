@@ -978,6 +978,9 @@ public class MainActivity extends Activity {
         } else {
             discharging = new ArrayList<>(dischargeRun);
             if (!live.isEmpty()) {
+                // Stored runs are sorted by epoch; only append live points
+                // after the last one. A clock rollback leaves them out instead
+                // of drawing a negative time.
                 long base = dischargeRun.get(0).epochMs;
                 long last = dischargeRun.get(dischargeRun.size() - 1).epochMs;
                 for (SessionStore.Point p : live) {

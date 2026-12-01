@@ -67,6 +67,7 @@ Keep this file updated after every milestone.
 | 46 | Chart gap threshold computed once | built, CI; device check pending |
 | 47 | Chart bucket guard (time-base part 1) | built, CI; no release yet |
 | 48 | Monotonic sample time (time-base part 2) | built, CI; no release yet |
+| 49 | Stored session time normalization (time-base part 3) | built, CI; no release yet |
 | Field test | 24 h run of build 0.6.8 on the Ace 2 Pro | restarted 2026-12-01 13:49 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1378,6 +1379,29 @@ sample, and both constructors (12 checks). All five offline suites pass
 (23 + 16 + 12 + 13 + 12); CI runs them. The signed 0.6.8 test build compiles;
 device check pending until the full fix is installed.
 
+## Stage 49 implementation (stored session time normalization)
+
+**Problem.** `SessionStore.load` built points in file order. After a wall-clock
+rollback, a later row could carry an earlier epoch, so `Point.t` went negative
+or out of order. `RunLoader` already sorted rows; the fallback reader did not.
+
+**Fix.**
+
+- `SessionRow` is comparable by epoch; `SessionStore.load` collects the accepted
+  rows, sorts them, then builds the series. `Point.t` is non-negative and
+  monotonic; the chart bucket guard from Stage 47 is the second line of defence.
+- `RunLoader` already sorted; the live merge only appends points whose epoch is
+  after the last stored point, so a rollback leaves them out instead of
+  producing a negative point.
+- This is part 3 of the time-base fix; no version bump. The full fix is ready
+  for one release (0.6.9) after device verification.
+- Broader run-boundary handling (High #3) remains separate.
+
+**Verification.** `SessionRowTest` adds a sort check (19 checks); the local
+`SessionStore.load` harness feeds out-of-order epochs and gets t=0,1,2; all five
+suites pass (23 + 19 + 12 + 13 + 12); CI runs them; the signed 0.6.8 test build
+compiles. Device check pending.
+
 ## Field test (24 h, latest run 0.6.8, started 2026-12-01 13:49)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
@@ -1478,7 +1502,7 @@ java -cp tools/classes io.github.wattmeter.ClockRollbackTest
 ```
 
 `TrustedTest` covers the calibration trust rules (23 checks);
-`SessionRowTest` covers the session CSV contract (16 checks); `ChartGapTest`
+`SessionRowTest` covers the session CSV contract (19 checks); `ChartGapTest`
 covers the line-break threshold (12 checks); `ChartBucketTest` covers the
 bucket guard (13 checks); `ClockRollbackTest` covers the monotonic-time split
 (12 checks). The older recorded-CSV replay harness stays local and is not
