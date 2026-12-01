@@ -65,6 +65,7 @@ Keep this file updated after every milestone.
 | 44 | Root toggle as a full-width button | done, verified on Ace 2 Pro |
 | 45 | Discharge logging enabled by default | built; default code-reviewed, fresh-install check pending |
 | 46 | Chart gap threshold computed once | built, CI; device check pending |
+| 47 | Chart bucket guard (time-base part 1) | built, CI; no release yet |
 | Field test | 24 h run of build 0.6.8 on the Ace 2 Pro | restarted 2026-12-01 13:49 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1328,6 +1329,28 @@ array on every draw, while only every `stride`-th point is drawn (n / 400).
 
 - Version 0.6.8 (versionCode 15).
 
+## Stage 47 implementation (chart bucket guard)
+
+**Problem.** `SparkView` clamped only the upper bucket index. A sample whose
+time was before the first point (wall clock moved back) produced a negative
+index and an `ArrayIndexOutOfBoundsException`. The range also used the first
+and last point, so out-of-order samples could land outside the plot.
+
+**Fix.**
+
+- `ChartBucket.index()` maps a time into `[0, buckets - 1]`, clamping both
+  ends and normalizing reversed bounds.
+- `SparkView` uses the real min/max of the series and calls the helper, so a
+  clock change cannot crash the bar loop or draw outside the plot.
+- This is part 1 of the time-base fix. CSV throttle, engine window/EMA and the
+  live buffer still use wall-clock time; parts 2 and 3 follow.
+- No version bump; the full fix will ship as one release (0.6.9).
+
+**Verification.** `tools/ChartBucketTest.java` covers negative and above-range
+times, reversed bounds, zero duration, one bucket and normal mapping (13
+checks). CI runs it with the other offline suites. Device check pending until
+the full time-base fix is installed.
+
 ## Field test (24 h, latest run 0.6.8, started 2026-12-01 13:49)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
@@ -1417,16 +1440,20 @@ javac --release 8 -d tools/classes \
     src/io/github/wattmeter/PowerEngine.java \
     src/io/github/wattmeter/SessionRow.java \
     src/io/github/wattmeter/ChartGap.java \
-    tools/TrustedTest.java tools/SessionRowTest.java tools/ChartGapTest.java
+    src/io/github/wattmeter/ChartBucket.java \
+    tools/TrustedTest.java tools/SessionRowTest.java tools/ChartGapTest.java \
+    tools/ChartBucketTest.java
 java -cp tools/classes io.github.wattmeter.TrustedTest
 java -cp tools/classes io.github.wattmeter.SessionRowTest
 java -cp tools/classes io.github.wattmeter.ChartGapTest
+java -cp tools/classes io.github.wattmeter.ChartBucketTest
 ```
 
 `TrustedTest` covers the calibration trust rules (23 checks);
 `SessionRowTest` covers the session CSV contract (16 checks); `ChartGapTest`
-covers the line-break threshold (11 checks). The older recorded-CSV replay
-harness stays local and is not part of the repository.
+covers the line-break threshold (12 checks); `ChartBucketTest` covers the
+bucket guard (13 checks). The older recorded-CSV replay harness stays local
+and is not part of the repository.
 
 ### Toolchain pitfalls (already solved)
 

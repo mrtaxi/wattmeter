@@ -100,8 +100,14 @@ final class SparkView extends View {
         float h = bottom - top;
         if (w <= 0 || h <= 0) return;
 
+        // Use the real range, not the first/last point: a clock change can
+        // leave the series out of order.
         double t0 = points.get(0).t;
-        double t1 = points.get(n - 1).t;
+        double t1 = t0;
+        for (SessionStore.Point p : points) {
+            t0 = Math.min(t0, p.t);
+            t1 = Math.max(t1, p.t);
+        }
         double dur = Math.max(0.05, t1 - t0);
 
         int buckets = Math.min(n, 160);
@@ -109,7 +115,7 @@ final class SparkView extends View {
         int[] count = new int[buckets];
         double peak = 0;
         for (SessionStore.Point p : points) {
-            int i = (int) Math.min(buckets - 1, (p.t - t0) / dur * (buckets - 1));
+            int i = ChartBucket.index(p.t, t0, t1, buckets);
             power[i] += p.watts;
             count[i]++;
         }
