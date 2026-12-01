@@ -65,7 +65,7 @@ Keep this file updated after every milestone.
 | 44 | Root toggle as a full-width button | done, verified on Ace 2 Pro |
 | 45 | Discharge logging enabled by default | built; default code-reviewed, fresh-install check pending |
 | 46 | Chart gap threshold computed once | done, CI |
-| Field test | 24 h run of build 0.6.7 on the Ace 2 Pro | restarted 2026-11-30 15:49 |
+| Field test | 24 h run of build 0.6.8 on the Ace 2 Pro | restarted 2026-12-01 13:49 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.6.8.apk`, 112 KB, signed V3, package
@@ -1328,10 +1328,10 @@ array on every draw, while only every `stride`-th point is drawn (n / 400).
 
 - Version 0.6.8 (versionCode 15).
 
-## Field test (24 h, latest run 0.6.7, started 2026-11-30 15:49)
+## Field test (24 h, latest run 0.6.8, started 2026-12-01 13:49)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.7 (versionCode 14); the checklist below still applies.
+current run uses 0.6.8 (versionCode 15); the checklist below still applies.
 
 Setup before the run:
 
