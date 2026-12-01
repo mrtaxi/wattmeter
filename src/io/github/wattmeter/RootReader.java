@@ -260,22 +260,13 @@ final class RootReader {
         v.qmax2 = matchInt(raw, "qmax_2\\[(\\d+)\\]");
         v.cell1Mv = matchInt(raw, "voltage_cell1\\[(\\d+)\\]");
         v.cell2Mv = matchInt(raw, "voltage_cell2\\[(\\d+)\\]");
-        v.cellsTs = matchDouble(raw, "\\[(\\d+\\.\\d+)\\]");
+        v.cellsTs = CellAge.timestamp(raw);
     }
 
     private static int matchInt(String s, String re) {
         try {
             java.util.regex.Matcher m = java.util.regex.Pattern.compile(re).matcher(s);
             return m.find() ? Integer.parseInt(m.group(1)) : -1;
-        } catch (Exception e) {
-            return -1;
-        }
-    }
-
-    private static double matchDouble(String s, String re) {
-        try {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile(re).matcher(s);
-            return m.find() ? Double.parseDouble(m.group(1)) : -1;
         } catch (Exception e) {
             return -1;
         }

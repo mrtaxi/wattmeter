@@ -1,5 +1,8 @@
 package io.github.wattmeter;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /**
  * Age of a vendor cell sample from its dmesg timestamp.
  *
@@ -9,7 +12,23 @@ package io.github.wattmeter;
  */
 final class CellAge {
 
+    /** dmesg prefixes the timestamp with padding spaces: `[ 9423.120514]`. */
+    private static final Pattern TIMESTAMP =
+            Pattern.compile("\\[\\s*(\\d+\\.\\d+)\\]");
+
     private CellAge() {
+    }
+
+    /** Returns the dmesg timestamp in seconds, or -1 when absent. */
+    static double timestamp(String raw) {
+        if (raw == null) return -1;
+        Matcher m = TIMESTAMP.matcher(raw);
+        if (!m.find()) return -1;
+        try {
+            return Double.parseDouble(m.group(1));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     /**

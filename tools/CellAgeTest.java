@@ -20,6 +20,9 @@ public final class CellAgeTest {
         missingTimestamp();
         futureTimestampClampsToZero();
         zeroAge();
+        dmesgTimestampWithPadding();
+        dmesgTimestampWithoutPadding();
+        dmesgTimestampMissing();
 
         if (failures == 0) {
             System.out.println("ALL PASS");
@@ -51,6 +54,30 @@ public final class CellAgeTest {
 
     private static void zeroAge() {
         check("zero age", 0L, CellAge.seconds(100, 100));
+    }
+
+    private static void dmesgTimestampWithPadding() {
+        check("timestamp with padding", 9423.120514,
+                CellAge.timestamp("[ 9423.120514] bq28z610_get_battery_bcc_parameters"));
+    }
+
+    private static void dmesgTimestampWithoutPadding() {
+        check("timestamp without padding", 9423.120514,
+                CellAge.timestamp("[9423.120514] bq28z610_get_battery_bcc_parameters"));
+    }
+
+    private static void dmesgTimestampMissing() {
+        check("timestamp missing", -1.0,
+                CellAge.timestamp("bq28z610_get_battery_bcc_parameters"));
+    }
+
+    private static void check(String name, double expected, double actual) {
+        if (Math.abs(expected - actual) < 1e-9) {
+            System.out.println("PASS " + name + " -> " + actual);
+        } else {
+            failures++;
+            System.out.println("FAIL " + name + " expected " + expected + " got " + actual);
+        }
     }
 
     private static void check(String name, long expected, long actual) {

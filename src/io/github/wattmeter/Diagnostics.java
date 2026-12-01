@@ -76,36 +76,15 @@ final class Diagnostics {
             if (counter > 0) append(sb, "battery.remaining_mah", counter / 1000);
         }
 
-        boolean root = RootReader.canRoot();
-        sb.append("root.app_enabled=").append(Prefs.rootEnabled(c)).append('\n');
-        sb.append("root.su_available=").append(root).append('\n');
-
-        if (root) {
-            RootReader.Vendor v = RootReader.read();
-            sb.append("\n[vendor]\n");
-            sb.append("ok=").append(v.ok).append('\n');
-            append(sb, "soh", v.soh);
-            append(sb, "fcc", v.fcc);
-            append(sb, "design", v.design);
-            append(sb, "cycles", v.cycles);
-            append(sb, "vooc", v.vooc);
-            append(sb, "fast_type", v.fastType);
-            append(sb, "bus_mv", v.busMv);
-            append(sb, "charger_mv", v.chargerMv);
-            append(sb, "qmax1", v.qmax1);
-            append(sb, "qmax2", v.qmax2);
-            append(sb, "cell1_mv", v.cell1Mv);
-            append(sb, "cell2_mv", v.cell2Mv);
-            append(sb, "bcc_current_ma", v.bccCurrentMa);
-            append(sb, "bcc_cell1_mv", v.bccCell1Mv);
-            append(sb, "bcc_cell2_mv", v.bccCell2Mv);
-            sb.append("bcc_temp_c=").append(v.bccTempTenths / 10.0).append('\n');
-            append(sb, "rm_mah", v.rmMah);
-            append(sb, "charge_type", v.chargeType);
-            append(sb, "sample_age_s", v.ageSec);
-            if (v.error != null) sb.append("error=").append(v.error).append('\n');
-
-            sb.append('\n').append(RootReader.rawDiagnostics()).append('\n');
+        boolean rootEnabled = Prefs.rootEnabled(c);
+        sb.append("root.app_enabled=").append(rootEnabled).append('\n');
+        if (rootEnabled) {
+            boolean root = RootReader.canRoot();
+            sb.append("root.su_available=").append(root).append('\n');
+            if (root) appendVendor(sb);
+        } else {
+            // Do not touch su when the user has the vendor reader switched off.
+            sb.append("root.su_available=not checked (root off)\n");
         }
 
         sb.append("\n[engine]\n")
@@ -132,6 +111,34 @@ final class Diagnostics {
         sb.append("\n[service]\n");
         sb.append("alive=").append(MonitorService.alive).append('\n');
         return sb.toString();
+    }
+
+    private static void appendVendor(StringBuilder sb) {
+        RootReader.Vendor v = RootReader.read();
+        sb.append("\n[vendor]\n");
+        sb.append("ok=").append(v.ok).append('\n');
+        append(sb, "soh", v.soh);
+        append(sb, "fcc", v.fcc);
+        append(sb, "design", v.design);
+        append(sb, "cycles", v.cycles);
+        append(sb, "vooc", v.vooc);
+        append(sb, "fast_type", v.fastType);
+        append(sb, "bus_mv", v.busMv);
+        append(sb, "charger_mv", v.chargerMv);
+        append(sb, "qmax1", v.qmax1);
+        append(sb, "qmax2", v.qmax2);
+        append(sb, "cell1_mv", v.cell1Mv);
+        append(sb, "cell2_mv", v.cell2Mv);
+        append(sb, "bcc_current_ma", v.bccCurrentMa);
+        append(sb, "bcc_cell1_mv", v.bccCell1Mv);
+        append(sb, "bcc_cell2_mv", v.bccCell2Mv);
+        sb.append("bcc_temp_c=").append(v.bccTempTenths / 10.0).append('\n');
+        append(sb, "rm_mah", v.rmMah);
+        append(sb, "charge_type", v.chargeType);
+        append(sb, "sample_age_s", v.ageSec);
+        if (v.error != null) sb.append("error=").append(v.error).append('\n');
+
+        sb.append('\n').append(RootReader.rawDiagnostics()).append('\n');
     }
 
     static File write(Context c, String text) {

@@ -68,8 +68,9 @@ Keep this file updated after every milestone.
 | 47 | Chart bucket guard (time-base part 1) | done, verified on Ace 2 Pro; 0.6.9 |
 | 48 | Monotonic sample time (time-base part 2) | done, verified on Ace 2 Pro; 0.6.9 |
 | 49 | Stored session time normalization (time-base part 3) | done, verified on Ace 2 Pro; 0.6.9 |
-| 50 | Cell sample age (review #7) | built, CI; no release yet |
-| Field test | 24 h run of build 0.6.9 on the Ace 2 Pro | restarted 2026-12-01 14:30 |
+| 50 | Cell sample age (review #7) | verified on Ace 2 Pro; no release yet |
+| 51 | Diagnostics respects root OFF | verified on Ace 2 Pro; no release yet |
+| Field test | 24 h run of the 0.6.9 review test build | restarted 2026-12-01 15:01 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.6.9.apk`, 112 KB, signed V3, package
@@ -1416,7 +1417,7 @@ and the saved `sampleMs` became `now`; an old dmesg sample looked fresh.
 **Fix.**
 
 - `parseCells` stores the dmesg timestamp in `Vendor.cellsTs` and no longer
-  computes the age.
+  computes the age; the padded dmesg form `[ 9423.120514]` is parsed too.
 - After the whole output is parsed, `ageSec = CellAge.seconds(uptimeSec,
   cellsTs)`, independent of line order.
 - If the age is unknown, `sampleMs` is 0 rather than `now`, so the card does
@@ -1424,14 +1425,36 @@ and the saved `sampleMs` became `now`; an old dmesg sample looked fresh.
 - No version bump; review #7, next release 0.6.10.
 
 **Verification.** `CellAgeTest` covers valid, fractional, missing-uptime,
-missing-timestamp, future and zero age (6 checks). All six offline suites pass
-(23 + 19 + 12 + 13 + 12 + 6); CI runs them. The signed 0.6.9 test build
-compiles; the rooted-device age display check is pending.
+missing-timestamp, future and zero age, plus padded/unpadded dmesg timestamps
+(9 checks). All six offline suites pass (23 + 19 + 12 + 13 + 12 + 9 = 88); CI
+runs them. On the Ace 2 Pro test build the vendor diagnostics reported
+`sample_age_s=4474` and the cards showed “1,3 ч назад”, so an old dmesg sample
+is no longer presented as fresh.
 
-## Field test (24 h, latest run 0.6.9, started 2026-12-01 14:30)
+## Stage 51 implementation (diagnostics respects root OFF)
+
+**Problem.** `Diagnostics` called `RootReader.canRoot()` and `RootReader.read()`
+regardless of `Prefs.rootEnabled`, so exporting a report with root switched off
+still triggered `su` and collected vendor values.
+
+**Fix.**
+
+- The report checks `rootEnabled` first; only then it probes `su` and appends
+  the `[vendor]` block.
+- With root off it writes `root.su_available=not checked (root off)` and does
+  not touch `su`. Autostart and watchdog settings are unchanged; service-side
+  root polling remains part of the broader root-state work (#8).
+- No version bump; next release 0.6.10.
+
+**Verification.** On the Ace 2 Pro test build, exporting with root OFF produced
+`root.app_enabled=false`, `root.su_available=not checked (root off)` and no
+`[vendor]` block; with root ON it produced `[vendor]` and the expected values.
+All six offline suites pass (88 checks); the signed test build compiles.
+
+## Field test (24 h, latest run 0.6.9 review test, started 2026-12-01 15:01)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.9 (versionCode 16); the checklist below still applies.
+current run uses the 0.6.9 review test build (versionCode 16); the checklist below still applies.
 
 Setup before the run:
 
@@ -1533,7 +1556,7 @@ java -cp tools/classes io.github.wattmeter.CellAgeTest
 `SessionRowTest` covers the session CSV contract (19 checks); `ChartGapTest`
 covers the line-break threshold (12 checks); `ChartBucketTest` covers the
 bucket guard (13 checks); `ClockRollbackTest` covers the monotonic-time split
-(12 checks); `CellAgeTest` covers the cell-sample age (6 checks). The older
+(12 checks); `CellAgeTest` covers the cell-sample age (9 checks). The older
 recorded-CSV replay harness stays local and is not part of the repository.
 
 ### Toolchain pitfalls (already solved)
