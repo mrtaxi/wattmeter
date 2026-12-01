@@ -81,11 +81,11 @@ Keep this file updated after every milestone.
 | 60 | Day timeline ordering and retention serialization (review #10) | done, ribbon/settings verified on Ace 2 Pro; 0.6.14 |
 | 61 | Backup policy and diagnostics preview (review #11) | done, preview/share/cleanup verified on Ace 2 Pro; 0.6.15 |
 | 62 | Bounded root commands and watchdog worker (review #1) | done, root/watchdog verified on Ace 2 Pro; 0.6.16 |
-| 63 | Root toggle preflight and friendly vendor errors | normal root + CI verified; non-root O7 pending |
-| Field test | 24 h run of build 0.6.16 on the Ace 2 Pro | restarted 2026-12-01 22:02 |
+| 63 | Root toggle preflight and friendly vendor errors | normal root verified; non-root O7 pending; 0.6.17 |
+| Field test | 24 h run of build 0.6.17 on the Ace 2 Pro | restarted 2026-12-01 22:30 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.16.apk`, 118 KB, signed V3, package
+APK: `build/wattmeter-0.6.17.apk`, 122 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1828,13 +1828,13 @@ The button stayed on even though root was absent.
 `2eb9a5ba83632d75a41a25f84dea48b0c4b42c4a2a1079e71ff2d8f9f64ff7bc`). On the
 rooted Ace 2 Pro, root off/on went through the preflight, returned to
 `root: on`, showed vendor data and no error dialog. CI passed on 2026-12-01
-(run 46748740607); the non-rooted OnePlus 7 failure dialog is pending that
-device check.
+(run 46748740607); the same path passed again on the 0.6.17 release build.
+The non-rooted OnePlus 7 failure dialog is pending that device check.
 
-## Field test (24 h, latest run 0.6.16, started 2026-12-01 22:02)
+## Field test (24 h, latest run 0.6.17, started 2026-12-01 22:30)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.16 (versionCode 23); the checklist below still applies.
+current run uses 0.6.17 (versionCode 24); the checklist below still applies.
 
 Setup before the run:
 
@@ -2020,8 +2020,9 @@ and is not counted. `0.6.6` was an internal bump and was never published.
 | 0.6.14 | 19 | published |
 | 0.6.15 | 20 | published |
 | 0.6.16 | 21 | published |
+| 0.6.17 | 22 | published |
 
-Next: `0.6.17` = 22.
+Next: `0.6.18` = 23.
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
