@@ -47,13 +47,22 @@ public class ChargingJob extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters params) {
-        if (!Prefs.powerStart(this)) return false;
-        if (MonitorService.alive) return false;
+        Prefs.setLastChargingJob(this, System.currentTimeMillis());
+        if (!Prefs.powerStart(this)) {
+            Prefs.setLastChargingResult(this, "power_off");
+            return false;
+        }
+        if (MonitorService.alive) {
+            Prefs.setLastChargingResult(this, "alive");
+            return false;
+        }
         try {
             startForegroundService(new Intent(this, MonitorService.class));
+            Prefs.setLastChargingResult(this, "started");
         } catch (Throwable t) {
             // The job normally has a temporary allowlist; if the OEM still
             // refuses, leave a user-initiated prompt instead of failing silently.
+            Prefs.setLastChargingResult(this, "failed");
             Notify.showBootPrompt(this);
         }
         return false;

@@ -1,11 +1,14 @@
 package io.github.wattmeter;
 
+import android.app.job.JobScheduler;
+import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageInfo;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.PowerManager;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -100,6 +103,28 @@ final class Diagnostics {
         append(sb, "last_cleanup", Prefs.lastCleanup(c));
         append(sb, "last_service_start", Prefs.lastServiceStart(c));
         append(sb, "last_watchdog", Prefs.lastWatchdog(c));
+
+        sb.append("\n[jobs]\n");
+        JobScheduler js = c.getSystemService(JobScheduler.class);
+        if (js != null) {
+            sb.append("charging_pending=").append(
+                    js.getPendingJob(ChargingJob.JOB_ID) != null).append('\n');
+            sb.append("watchdog_pending=").append(
+                    js.getPendingJob(WatchdogJob.JOB_ID) != null).append('\n');
+        } else {
+            sb.append("scheduler=unavailable\n");
+        }
+        PowerManager pm = c.getSystemService(PowerManager.class);
+        sb.append("battery_optimization_ignored=").append(pm != null
+                && pm.isIgnoringBatteryOptimizations(c.getPackageName())).append('\n');
+        if (Build.VERSION.SDK_INT >= 28) {
+            UsageStatsManager usm = c.getSystemService(UsageStatsManager.class);
+            if (usm != null) {
+                sb.append("app_standby_bucket=").append(usm.getAppStandbyBucket()).append('\n');
+            }
+        }
+        sb.append("last_charging_run=").append(Prefs.lastChargingJob(c)).append('\n');
+        sb.append("last_charging_result=").append(Prefs.lastChargingResult(c)).append('\n');
 
         Retention.Stats st = Retention.stats(c);
         sb.append("\n[sessions]\n");

@@ -13,6 +13,8 @@ final class Prefs {
     private static final String KEY_WATCHDOG = "watchdog";
     private static final String KEY_LAST_WD = "last_watchdog";
     private static final String KEY_LAST_START = "last_service_start";
+    private static final String KEY_LAST_CHARGING = "last_charging_job";
+    private static final String KEY_LAST_CHARGING_RESULT = "last_charging_result";
     private static final String KEY_POWER_START = "power_start";
     private static final String KEY_RETENTION_DAYS = "retention_days";
     private static final String KEY_LAST_CLEANUP = "last_cleanup";
@@ -91,6 +93,26 @@ final class Prefs {
     static void setLastServiceStart(Context c, long ms) {
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
                 .edit().putLong(KEY_LAST_START, ms).apply();
+    }
+
+    static long lastChargingJob(Context c) {
+        return c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+                .getLong(KEY_LAST_CHARGING, 0);
+    }
+
+    static void setLastChargingJob(Context c, long ms) {
+        c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+                .edit().putLong(KEY_LAST_CHARGING, ms).apply();
+    }
+
+    static String lastChargingResult(Context c) {
+        return c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+                .getString(KEY_LAST_CHARGING_RESULT, "never");
+    }
+
+    static void setLastChargingResult(Context c, String result) {
+        c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+                .edit().putString(KEY_LAST_CHARGING_RESULT, result).apply();
     }
 
     static boolean powerStart(Context c) {

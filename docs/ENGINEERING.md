@@ -74,10 +74,11 @@ Keep this file updated after every milestone.
 | 53 | SessionLog naming and failure handling | done, verified on Ace 2 Pro; 0.6.10 |
 | 54 | Display without charge counter | done, unit-tested; 0.6.10 |
 | 55 | Charging job and direct boot start | done, verified on Ace 2 Pro; OnePlus 7/boot check pending |
-| Field test | 24 h run of build 0.6.10 on the Ace 2 Pro | restarted 2026-12-01 17:10 |
+| 56 | Charging job diagnostics | verified on Ace 2 Pro; OnePlus 7 pending |
+| Field test | 24 h run of build 0.6.11 on the Ace 2 Pro | restarted 2026-12-01 18:48 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.10.apk`, 112 KB, signed V3, package
+APK: `build/wattmeter-0.6.11.apk`, 112 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1557,10 +1558,32 @@ connection the service started, the monitor notification (id 1) appeared,
 `last_service_start` updated and `last_watchdog` stayed unchanged. The
 OnePlus 7 API 29 and reboot checks are pending the 0.6.10 install.
 
-## Field test (24 h, latest run 0.6.10, started 2026-12-01 17:10)
+## Stage 56 implementation (charging-job diagnostics)
+
+**Problem.** On the OnePlus 7 the 0.6.10 charging job did not start the service,
+but the diagnostics could not distinguish "job not scheduled", "job pending but
+deferred", and "job ran but the foreground start failed".
+
+**Fix.**
+
+- `ChargingJob` records `last_charging_job` and `last_charging_result`
+  (`never`, `power_off`, `alive`, `started`, `failed`) in preferences.
+- Diagnostics gains a `[jobs]` block: `charging_pending`, `watchdog_pending`,
+  `battery_optimization_ignored`, `app_standby_bucket` (API 28+),
+  `last_charging_run` and `last_charging_result`.
+- No behaviour change; version 0.6.11 (versionCode 18).
+
+**Verification.** On the Ace the `[jobs]` block showed
+`charging_pending=true`, `watchdog_pending=false`,
+`battery_optimization_ignored=true`, `app_standby_bucket=5` and
+`last_charging_result=never` immediately after install. The OnePlus 7 check is
+pending; the values will identify whether the job is scheduled or the OS
+defers it.
+
+## Field test (24 h, latest run 0.6.11, started 2026-12-01 18:48)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.10 (versionCode 17); the checklist below still applies.
+current run uses 0.6.11 (versionCode 18); the checklist below still applies.
 
 Setup before the run:
 
@@ -1726,8 +1749,9 @@ and is not counted. `0.6.6` was an internal bump and was never published.
 | 0.6.8 | 13 | published |
 | 0.6.9 | 14 | published |
 | 0.6.10 | 15 | published |
+| 0.6.11 | 16 | published |
 
-Next: `0.6.11` = 16.
+Next: `0.6.12` = 17.
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
