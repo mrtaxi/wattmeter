@@ -73,12 +73,13 @@ Keep this file updated after every milestone.
 | 52 | Session row validation | done, verified on Ace 2 Pro; 0.6.10 |
 | 53 | SessionLog naming and failure handling | done, verified on Ace 2 Pro; 0.6.10 |
 | 54 | Display without charge counter | done, unit-tested; 0.6.10 |
-| 55 | Charging job and direct boot start | done, verified on Ace 2 Pro; OnePlus 7/boot check pending |
-| 56 | Charging job diagnostics | verified on Ace 2 Pro; OnePlus 7 pending |
-| Field test | 24 h run of build 0.6.11 on the Ace 2 Pro | restarted 2026-12-01 18:48 |
+| 55 | Charging job and direct boot start | done, verified on Ace 2 Pro + OnePlus 7 job; boot check pending |
+| 56 | Charging job diagnostics | done, verified on Ace 2 Pro + OnePlus 7 |
+| 57 | High-priority charging job with 2 min deadline | verified on Ace 2 Pro; OnePlus 7 timing pending |
+| Field test | 24 h run of build 0.6.12 on the Ace 2 Pro | restarted 2026-12-01 19:09 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.11.apk`, 112 KB, signed V3, package
+APK: `build/wattmeter-0.6.12.apk`, 112 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1555,8 +1556,10 @@ idle, cable plugged) left the service stopped. Boot is different:
 **Verification.** On the Ace 2 Pro the job appeared in `dumpsys jobscheduler`
 as job 1002 with `CHARGING` and `PERSISTED`. After Stop and a simulated AC
 connection the service started, the monitor notification (id 1) appeared,
-`last_service_start` updated and `last_watchdog` stayed unchanged. The
-OnePlus 7 API 29 and reboot checks are pending the 0.6.10 install.
+`last_service_start` updated and `last_watchdog` stayed unchanged. On the
+OnePlus 7 API 29 the job started at 18:58:34, about 3m43 after the cable; the
+monitor notification appeared and the charge session was trusted. The reboot
+check is still pending.
 
 ## Stage 56 implementation (charging-job diagnostics)
 
@@ -1576,14 +1579,38 @@ deferred", and "job ran but the foreground start failed".
 **Verification.** On the Ace the `[jobs]` block showed
 `charging_pending=true`, `watchdog_pending=false`,
 `battery_optimization_ignored=true`, `app_standby_bucket=5` and
-`last_charging_result=never` immediately after install. The OnePlus 7 check is
-pending; the values will identify whether the job is scheduled or the OS
-defers it.
+`last_charging_result=never` immediately after install. On the OnePlus 7 the
+same block later showed `charging_pending=false`,
+`last_charging_result=started`, and the service was alive; the job had simply
+been batched for ~3m43.
 
-## Field test (24 h, latest run 0.6.11, started 2026-12-01 18:48)
+## Stage 57 implementation (faster charging job)
+
+**Problem.** The OnePlus 7 API 29 charging job started about 3m43 after the
+cable. That is normal JobScheduler batching, but it makes the charger setting
+feel slow.
+
+**Fix.**
+
+- The charging job uses `JobInfo.PRIORITY_HIGH`.
+- When the app is stopped while unplugged, the job gets a two-minute
+  `setOverrideDeadline`, so the first check cannot be left to normal batching.
+  If the deadline fires before the cable is inserted, the job records
+  `not_plugged` and reschedules a charging-only job instead of polling every
+  two minutes.
+- `ensure()` replaces an older slow job when the service stops or the Activity
+  resumes, so the next stop gets the short deadline.
+- Shipped in 0.6.12 (versionCode 19).
+
+**Verification.** `dumpsys jobscheduler` on the Ace shows the job with
+`Priority: 400 [HIGH]` and `Max execution delay: +2m0s0ms`; the service and
+notification still start. The OnePlus 7 timing check is pending the 0.6.12
+install.
+
+## Field test (24 h, latest run 0.6.12, started 2026-12-01 19:09)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.11 (versionCode 18); the checklist below still applies.
+current run uses 0.6.12 (versionCode 19); the checklist below still applies.
 
 Setup before the run:
 
@@ -1751,8 +1778,9 @@ and is not counted. `0.6.6` was an internal bump and was never published.
 | 0.6.9 | 14 | published |
 | 0.6.10 | 15 | published |
 | 0.6.11 | 16 | published |
+| 0.6.12 | 17 | published |
 
-Next: `0.6.12` = 17.
+Next: `0.6.13` = 18.
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
