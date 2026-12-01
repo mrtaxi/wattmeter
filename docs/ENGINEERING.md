@@ -64,10 +64,11 @@ Keep this file updated after every milestone.
 | 43 | Chart line breaks at data gaps | done, verified on Ace 2 Pro and OnePlus 7 |
 | 44 | Root toggle as a full-width button | done, verified on Ace 2 Pro |
 | 45 | Discharge logging enabled by default | built; default code-reviewed, fresh-install check pending |
+| 46 | Chart gap threshold computed once | done, CI |
 | Field test | 24 h run of build 0.6.7 on the Ace 2 Pro | restarted 2026-11-30 15:49 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.7.apk`, 112 KB, signed V3, package
+APK: `build/wattmeter-0.6.8.apk`, 112 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1259,8 +1260,8 @@ a continuous measurement.
 
 **Verification.** `tools/ChartGapTest.java` covers short series, the one-minute
 floor, a 1.4 min reboot gap in a dense series, the relative sparse threshold,
-stride, duplicate timestamps and null/empty input (11 checks). All three
-offline suites pass (23 + 16 + 11); CI runs them. The signed APK was installed
+stride, duplicate timestamps and null/empty input (12 checks). All three
+offline suites pass (23 + 16 + 12); CI runs them. The signed APK was installed
 over 0.6.4 on the Ace 2 Pro: versionCode 12, factors restored, both charts
 render normally. On the OnePlus 7 the reboot gap now renders as two separate
 line segments, with the power bars still empty in the interval.
@@ -1311,6 +1312,21 @@ hint instead of a stored run.
 APK compiles. The Ace 2 Pro stores `log_discharge=true` explicitly, so it does
 not exercise the inherited default; a fresh-install/no-key check is still
 pending. The code default and the explicit-off path are covered by review.
+
+## Stage 46 implementation (chart gap threshold cached)
+
+**Problem.** `SparkView.onDraw` built a `double[n]` of all point times and a gap
+array on every draw, while only every `stride`-th point is drawn (n / 400).
+
+**Fix.**
+
+- The threshold is computed once in `setPoints` and cached; `onDraw` only reads
+  it. Only the drawn times are collected, so the array is at most ~400 entries.
+- `ChartGapTest` checks that the drawn subsequence with stride 1 gives the same
+  threshold as the full series with the stride (12 checks).
+- No behaviour change; the backlog idea is closed.
+
+- Version 0.6.8 (versionCode 15).
 
 ## Field test (24 h, latest run 0.6.7, started 2026-11-30 15:49)
 
@@ -1594,10 +1610,6 @@ Open items, in rough order:
 
 From the 0.6.5 review (ideas only; not necessarily worth changing):
 
-- **Chart gap threshold cost.** `SparkView.onDraw` builds a `double[n]` of all
-  point times and a gap array on every draw, while only every `stride`-th time
-  is used. Collect just those times, or compute and cache the threshold in
-  `setPoints`. Redraws are rare, so the win is small.
 - **Even-count median.** `ChartGap.threshold()` takes the upper median
   (`gaps[count / 2]`). If exactly half of the intervals were large outages,
   the threshold would follow them and the line would not break. Consider the

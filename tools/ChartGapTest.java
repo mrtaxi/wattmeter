@@ -19,6 +19,7 @@ public final class ChartGapTest {
         rebootGapBreaksDenseSeries();
         sparseSeriesUsesRelativeThreshold();
         strideWidensTheThreshold();
+        drawnSubsequenceMatchesStride();
         zeroAndDuplicateGapsAreIgnored();
         nullAndEmptyAreSafe();
 
@@ -62,6 +63,21 @@ public final class ChartGapTest {
         double threshold = ChartGap.threshold(
                 new double[]{0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5}, 3);
         check("stride threshold", 4.5, threshold);
+    }
+
+    /**
+     * SparkView caches the threshold from the drawn points only, with stride 1.
+     * That must match the full series computed with the stride.
+     */
+    private static void drawnSubsequenceMatchesStride() {
+        double[] all = {0, 0.5, 1, 1.5, 4, 4.5, 5, 5.5};
+        int stride = 3;
+        double[] drawn = new double[(all.length + stride - 1) / stride];
+        for (int i = 0, j = 0; i < all.length; i += stride) {
+            drawn[j++] = all[i];
+        }
+        check("drawn subsequence", ChartGap.threshold(all, stride),
+                ChartGap.threshold(drawn, 1));
     }
 
     private static void zeroAndDuplicateGapsAreIgnored() {

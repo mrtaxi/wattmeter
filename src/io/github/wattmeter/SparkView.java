@@ -23,6 +23,8 @@ final class SparkView extends View {
 
     private List<SessionStore.Point> points;
     private float fixedCeiling;
+    /** Cached from setPoints: onDraw runs on every invalidation. */
+    private double gapLimit = Double.MAX_VALUE;
 
     private final Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -55,7 +57,24 @@ final class SparkView extends View {
     void setPoints(List<SessionStore.Point> pts, float ceiling) {
         this.points = pts;
         this.fixedCeiling = ceiling;
+        this.gapLimit = gapLimit(pts);
         invalidate();
+    }
+
+    /** Only every stride-th point is drawn, so only those times matter. */
+    private static double gapLimit(List<SessionStore.Point> pts) {
+        int n = pts == null ? 0 : pts.size();
+        int stride = stride(n);
+        int m = (n + stride - 1) / stride;
+        double[] times = new double[m];
+        for (int i = 0, j = 0; i < n; i += stride) {
+            times[j++] = pts.get(i).t;
+        }
+        return ChartGap.threshold(times, 1);
+    }
+
+    private static int stride(int n) {
+        return Math.max(1, n / 400);
     }
 
     /** Smallest "round" ceiling that fits the peak, so sessions stay comparable. */
@@ -117,10 +136,7 @@ final class SparkView extends View {
             canvas.drawRect(x - bw / 2f, bottom - bh, x + bw / 2f, bottom, bar);
         }
 
-        int stride = Math.max(1, n / 400);
-        double[] times = new double[n];
-        for (int i = 0; i < n; i++) times[i] = points.get(i).t;
-        double gapLimit = ChartGap.threshold(times, stride);
+        int stride = stride(n);
 
         level.reset();
         boolean started = false;
