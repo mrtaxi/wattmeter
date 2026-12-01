@@ -64,11 +64,11 @@ Keep this file updated after every milestone.
 | 43 | Chart line breaks at data gaps | done, verified on Ace 2 Pro and OnePlus 7 |
 | 44 | Root toggle as a full-width button | done, verified on Ace 2 Pro |
 | 45 | Discharge logging enabled by default | built; default code-reviewed, fresh-install check pending |
-| 46 | Chart gap threshold computed once | built, CI; device check pending |
-| 47 | Chart bucket guard (time-base part 1) | built, CI; no release yet |
-| 48 | Monotonic sample time (time-base part 2) | built, CI; no release yet |
-| 49 | Stored session time normalization (time-base part 3) | built, CI; no release yet |
-| Field test | 24 h run of build 0.6.8 on the Ace 2 Pro | restarted 2026-12-01 13:49 |
+| 46 | Chart gap threshold computed once | verified on Ace 2 Pro |
+| 47 | Chart bucket guard (time-base part 1) | verified on Ace 2 Pro; no release yet |
+| 48 | Monotonic sample time (time-base part 2) | verified on Ace 2 Pro; no release yet |
+| 49 | Stored session time normalization (time-base part 3) | verified on Ace 2 Pro; no release yet |
+| Field test | 24 h run of the 0.6.8 time-base test build | restarted 2026-12-01 14:26 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.6.8.apk`, 112 KB, signed V3, package
@@ -1350,8 +1350,9 @@ and last point, so out-of-order samples could land outside the plot.
 
 **Verification.** `tools/ChartBucketTest.java` covers negative and above-range
 times, reversed bounds, zero duration, one bucket and normal mapping (13
-checks). CI runs it with the other offline suites. Device check pending until
-the full time-base fix is installed.
+checks). CI runs it with the other offline suites. The full time-base test
+build (0.6.8, same versionCode) was installed on the Ace 2 Pro: charts, CSV and
+service are normal; the clock-rollback path is covered by unit tests.
 
 ## Stage 48 implementation (monotonic sample time)
 
@@ -1376,8 +1377,9 @@ before the series start.
 **Verification.** `ClockRollbackTest` covers a 100 s wall-clock rollback with a
 forward elapsed window, calibration with a backwards epoch, a zero elapsed
 sample, and both constructors (12 checks). All five offline suites pass
-(23 + 16 + 12 + 13 + 12); CI runs them. The signed 0.6.8 test build compiles;
-device check pending until the full fix is installed.
+(23 + 16 + 12 + 13 + 12); CI runs them. The signed 0.6.8 time-base test build
+was installed on the Ace 2 Pro after the normal-session check; the 0.6.9
+release is still pending.
 
 ## Stage 49 implementation (stored session time normalization)
 
@@ -1399,13 +1401,14 @@ or out of order. `RunLoader` already sorted rows; the fallback reader did not.
 
 **Verification.** `SessionRowTest` adds a sort check (19 checks); the local
 `SessionStore.load` harness feeds out-of-order epochs and gets t=0,1,2; all five
-suites pass (23 + 19 + 12 + 13 + 12); CI runs them; the signed 0.6.8 test build
-compiles. Device check pending.
+suites pass (23 + 19 + 12 + 13 + 12); CI runs them; the signed 0.6.8 time-base
+test build was installed on the Ace 2 Pro with normal charts, CSV and service.
+The clock-rollback path itself is unit/local tested; 0.6.9 is the next release.
 
-## Field test (24 h, latest run 0.6.8, started 2026-12-01 13:49)
+## Field test (24 h, latest run 0.6.8 time-base test, started 2026-12-01 14:26)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.8 (versionCode 15); the checklist below still applies.
+current run uses the 0.6.8 time-base test build (versionCode 15); the checklist below still applies.
 
 Setup before the run:
 
