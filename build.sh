@@ -5,12 +5,13 @@
 # Build Wattmeter on-device: aapt2 -> javac -> d8 -> apksigner.
 # No Gradle, no AndroidX, no Kotlin.
 #
-# Required environment:
+# Required environment for a signed build:
 #   KS_PASS    keystore password (never put it in this file or in git)
 # Optional:
+#   SKIP_SIGN  set to 1 to build an unsigned APK (no keystore required)
 #   SDK        Android SDK root            (default: $HOME/android-sdk)
 #   ANDROID_JAR path to android.jar        (default: $SDK/platforms/android-34/android.jar)
-#   R8_JAR     path to r8.jar              (default: $SDK/r8.jar)
+#   R8_JAR     path to r8.jar or d8.jar    (default: $SDK/r8.jar)
 #   KEYSTORE   release keystore            (default: $HOME/keystore/wattmeter.jks)
 #   KEY_PASS   private-key password        (default: same as KS_PASS)
 #   VERSION_CODE / VERSION_NAME            (default: 1 / 0.1)
@@ -27,11 +28,9 @@ SDK="${SDK:-$HOME/android-sdk}"
 ANDROID_JAR="${ANDROID_JAR:-$SDK/platforms/android-34/android.jar}"
 R8_JAR="${R8_JAR:-$SDK/r8.jar}"
 KEYSTORE="${KEYSTORE:-$HOME/keystore/wattmeter.jks}"
-: "${KS_PASS:?set KS_PASS to your keystore password}"
-KEY_PASS="${KEY_PASS:-$KS_PASS}"
-export KS_PASS KEY_PASS
+SKIP_SIGN="${SKIP_SIGN:-0}"
 
-for f in "$ANDROID_JAR" "$R8_JAR" "$KEYSTORE"; do
+for f in "$ANDROID_JAR" "$R8_JAR"; do
   if [ ! -f "$f" ]; then
     echo "missing file: $f" >&2
     exit 1
@@ -40,7 +39,18 @@ done
 
 OUT=build
 BASE_APK="$OUT/base.apk"
-FINAL_APK="$OUT/wattmeter-$VERSION_NAME.apk"
+if [ "$SKIP_SIGN" = "1" ]; then
+  FINAL_APK="$OUT/wattmeter-$VERSION_NAME-unsigned.apk"
+else
+  if [ ! -f "$KEYSTORE" ]; then
+    echo "missing file: $KEYSTORE" >&2
+    exit 1
+  fi
+  : "${KS_PASS:?set KS_PASS to your keystore password, or SKIP_SIGN=1 for an unsigned build}"
+  KEY_PASS="${KEY_PASS:-$KS_PASS}"
+  export KS_PASS KEY_PASS
+  FINAL_APK="$OUT/wattmeter-$VERSION_NAME.apk"
+fi
 
 rm -rf "$OUT" gen classes dex
 mkdir -p "$OUT" gen classes dex
@@ -78,15 +88,20 @@ with zipfile.ZipFile(apk, "a", zipfile.ZIP_DEFLATED) as z:
     z.write(dex, "classes.dex")
 PY
 
-echo "==> sign"
-apksigner sign \
-  --ks "$KEYSTORE" \
-  --ks-pass env:KS_PASS \
-  --key-pass env:KEY_PASS \
-  --out "$FINAL_APK" \
-  "$BASE_APK"
+if [ "$SKIP_SIGN" = "1" ]; then
+  echo "==> unsigned (SKIP_SIGN=1)"
+  cp "$BASE_APK" "$FINAL_APK"
+else
+  echo "==> sign"
+  apksigner sign \
+    --ks "$KEYSTORE" \
+    --ks-pass env:KS_PASS \
+    --key-pass env:KEY_PASS \
+    --out "$FINAL_APK" \
+    "$BASE_APK"
 
-echo "==> verify"
-apksigner verify --print-certs "$FINAL_APK" | head -4
+  echo "==> verify"
+  apksigner verify --print-certs "$FINAL_APK" | head -4
+fi
 ls -lh "$FINAL_APK"
 echo "==> done: $FINAL_APK"

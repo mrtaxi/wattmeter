@@ -46,3 +46,84 @@ jobs:
           java -cp tools/classes io.github.wattmeter.ClockRollbackTest
           java -cp tools/classes io.github.wattmeter.CellAgeTest
           java -cp tools/classes io.github.wattmeter.MissingCounterTest
+
+  android-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-34 build-tools;34.0.0"
+
+      - name: Select Android build tools
+        run: |
+          sdk_root="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "$sdk_root/build-tools/34.0.0" >> "$GITHUB_PATH"
+          echo "ANDROID_JAR=$sdk_root/platforms/android-34/android.jar" >> "$GITHUB_ENV"
+          echo "R8_JAR=$sdk_root/build-tools/34.0.0/lib/d8.jar" >> "$GITHUB_ENV"
+
+      - name: Unsigned smoke build
+        env:
+          SKIP_SIGN: "1"
+        run: bash build.sh
+
+      - name: Inspect unsigned APK
+        run: |
+          apk="$(find build -maxdepth 1 -name 'wattmeter-*-unsigned.apk' -print -quit)"
+          test -n "$apk"
+          test -s "$apk"
+          listing="$(unzip -l "$apk")"
+          grep -q 'classes.dex' <<< "$listing"
+          if grep -Eq 'META-INF/.*\.(RSA|DSA|EC)$' <<< "$listing"; then
+            echo "unsigned APK contains a signature block" >&2
+            exit 1
+          fi
+          if apksigner verify "$apk" >/dev/null 2>&1; then
+            echo "unsigned APK unexpectedly verifies" >&2
+            exit 1
+          fi
+          aapt2 dump badging "$apk" | sed -n '1p'
+          python3 - "$apk" <<'PY'
+          import re
+          import subprocess
+          import sys
+
+          apk = sys.argv[1]
+          badging = subprocess.check_output(
+              ["aapt2", "dump", "badging", apk], text=True
+          )
+          match = re.search(
+              r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'",
+              badging,
+          )
+          if not match:
+              sys.exit("package line not found in aapt2 badging")
+          name, code, version = match.groups()
+
+          with open("AndroidManifest.xml", encoding="utf-8") as f:
+              manifest = f.read()
+          manifest_code = re.search(r'android:versionCode="(\d+)"', manifest)
+          manifest_name = re.search(r'android:versionName="([^"]+)"', manifest)
+          if not manifest_code or not manifest_name:
+              sys.exit("version not found in AndroidManifest.xml")
+
+          expected = (
+              "io.github.wattmeter",
+              manifest_code.group(1),
+              manifest_name.group(1),
+          )
+          got = (name, code, version)
+          if got != expected:
+              sys.exit(f"badging mismatch: got {got}, expected {expected}")
+          print(f"badging ok: {name} {version} ({code})")
+          PY

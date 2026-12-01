@@ -76,6 +76,7 @@ Keep this file updated after every milestone.
 | 55 | Charging job and direct boot start | done, verified on Ace 2 Pro + OnePlus 7 |
 | 56 | Charging job diagnostics | done, verified on Ace 2 Pro + OnePlus 7 |
 | 57 | High-priority charging job with 2 min deadline | done, verified on Ace 2 Pro + OnePlus 7; near-instant |
+| 58 | Unsigned Android smoke build (review #12, part 1) | local verified; CI pending |
 | Field test | 24 h run of build 0.6.12 on the Ace 2 Pro | restarted 2026-12-01 19:09 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1610,6 +1611,38 @@ notification still start. On the OnePlus 7 the job started at 19:14:08 with
 `last_charging_result=started`; the monitor notification was already present
 when the shade was opened, so the charger start is now near-instant in the
 normal Stop-then-plug scenario.
+
+## Stage 58 implementation (unsigned Android smoke build)
+
+**Problem.** CI compiled and ran the pure-Java tests, but it never exercised
+the Android half of the build: resource linking, `javac` against `android.jar`,
+D8, packaging and manifest badging. The release build also required the signing
+password before it could even start, which makes a CI smoke build impossible
+without exposing a release secret.
+
+**Fix.**
+
+- `build.sh` accepts `SKIP_SIGN=1`. In that mode the keystore and `KS_PASS` are
+  optional and the script stops after packaging, copying the unsigned base APK
+  to `build/wattmeter-$VERSION_NAME-unsigned.apk`.
+- The signed path is unchanged: it still checks the keystore and `KS_PASS`,
+  signs with `apksigner` and prints the certificate.
+- A new `android-smoke` CI job installs `platforms;android-34` and
+  `build-tools;34.0.0`, points `ANDROID_JAR` and `R8_JAR` at the pinned SDK
+  files (`android.jar` and `build-tools/34.0.0/lib/d8.jar`), and runs
+  `SKIP_SIGN=1 bash build.sh`.
+- The smoke job checks that `classes.dex` is present, that the APK has no
+  `META-INF` signature block and does not verify with `apksigner`, and that
+  `aapt2 dump badging` reports package `io.github.wattmeter` with the version
+  code and name from `AndroidManifest.xml`.
+- No version bump.
+
+**Verification.** Locally, `SKIP_SIGN=1 bash build.sh` produced a 101 KB
+unsigned APK with `classes.dex`, no signature block, and badging
+`io.github.wattmeter 0.6.12 (19)`; the signed path still produced a V3-signed
+APK with the same certificate. The CI job is the remaining check. This closes
+the unsigned smoke-build part of review #12; reproducible signing (fixed zip
+timestamps, two-build comparison) and zipalign verification are still open.
 
 ## Field test (24 h, latest run 0.6.12, started 2026-12-01 19:09)
 
