@@ -66,6 +66,7 @@ Keep this file updated after every milestone.
 | 45 | Discharge logging enabled by default | built; default code-reviewed, fresh-install check pending |
 | 46 | Chart gap threshold computed once | built, CI; device check pending |
 | 47 | Chart bucket guard (time-base part 1) | built, CI; no release yet |
+| 48 | Monotonic sample time (time-base part 2) | built, CI; no release yet |
 | Field test | 24 h run of build 0.6.8 on the Ace 2 Pro | restarted 2026-12-01 13:49 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1351,6 +1352,32 @@ times, reversed bounds, zero duration, one bucket and normal mapping (13
 checks). CI runs it with the other offline suites. Device check pending until
 the full time-base fix is installed.
 
+## Stage 48 implementation (monotonic sample time)
+
+**Problem.** Every interval used `Snapshot.timeMs`, a wall-clock value. Moving
+the clock back made EMA `dt` negative, kept stale samples in the calibration
+window, skipped CSV rows in the 1.5 s throttle, and could put live chart points
+before the series start.
+
+**Fix.**
+
+- `Snapshot` now carries `timeMs` (epoch) and `elapsedMs` (monotonic).
+  `MonitorService` and `MainActivity` pass `SystemClock.elapsedRealtime()`;
+  the old constructor remains as a test fallback (`elapsedMs = timeMs`).
+- `PowerEngine` uses `elapsedMs` for EMA, window expiry, `getWindowSeconds`
+  and calibration; `hasSample` replaces the `lastMs == 0` sentinel.
+- `SessionLog` throttles on elapsed time but keeps epoch in the CSV.
+- `LiveDischarge` uses elapsed time for the chart X axis and keeps the epoch
+  for merging.
+- Stored CSV/run merging still uses epoch; part 3 covers it.
+- No version bump; 0.6.9 will ship the full fix.
+
+**Verification.** `ClockRollbackTest` covers a 100 s wall-clock rollback with a
+forward elapsed window, calibration with a backwards epoch, a zero elapsed
+sample, and both constructors (12 checks). All five offline suites pass
+(23 + 16 + 12 + 13 + 12); CI runs them. The signed 0.6.8 test build compiles;
+device check pending until the full fix is installed.
+
 ## Field test (24 h, latest run 0.6.8, started 2026-12-01 13:49)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
@@ -1442,18 +1469,20 @@ javac --release 8 -d tools/classes \
     src/io/github/wattmeter/ChartGap.java \
     src/io/github/wattmeter/ChartBucket.java \
     tools/TrustedTest.java tools/SessionRowTest.java tools/ChartGapTest.java \
-    tools/ChartBucketTest.java
+    tools/ChartBucketTest.java tools/ClockRollbackTest.java
 java -cp tools/classes io.github.wattmeter.TrustedTest
 java -cp tools/classes io.github.wattmeter.SessionRowTest
 java -cp tools/classes io.github.wattmeter.ChartGapTest
 java -cp tools/classes io.github.wattmeter.ChartBucketTest
+java -cp tools/classes io.github.wattmeter.ClockRollbackTest
 ```
 
 `TrustedTest` covers the calibration trust rules (23 checks);
 `SessionRowTest` covers the session CSV contract (16 checks); `ChartGapTest`
 covers the line-break threshold (12 checks); `ChartBucketTest` covers the
-bucket guard (13 checks). The older recorded-CSV replay harness stays local
-and is not part of the repository.
+bucket guard (13 checks); `ClockRollbackTest` covers the monotonic-time split
+(12 checks). The older recorded-CSV replay harness stays local and is not
+part of the repository.
 
 ### Toolchain pitfalls (already solved)
 

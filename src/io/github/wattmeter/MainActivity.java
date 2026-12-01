@@ -19,6 +19,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.Gravity;
@@ -754,7 +755,8 @@ public class MainActivity extends Activity {
         int current = prop(bm, BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
         int charge = prop(bm, BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
 
-        Snapshot s = new Snapshot(System.currentTimeMillis(), volt, current, charge,
+        Snapshot s = new Snapshot(System.currentTimeMillis(),
+                SystemClock.elapsedRealtime(), volt, current, charge,
                 scale > 0 ? Math.round(level * 100f / scale) : level,
                 temp, status == BatteryManager.BATTERY_STATUS_CHARGING, plugged != 0);
         if (!s.valid()) return;

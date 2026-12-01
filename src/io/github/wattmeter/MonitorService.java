@@ -139,6 +139,7 @@ public class MonitorService extends Service {
 
     private void onBattery(Intent intent) {
         long now = System.currentTimeMillis();
+        long elapsed = SystemClock.elapsedRealtime();
         int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
         int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
         int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
@@ -150,7 +151,7 @@ public class MonitorService extends Service {
         int current = prop(bm, BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
         int charge = prop(bm, BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
 
-        Snapshot s = new Snapshot(now, volt, current, charge,
+        Snapshot s = new Snapshot(now, elapsed, volt, current, charge,
                 scale > 0 ? Math.round(level * 100f / scale) : level,
                 temp, status == BatteryManager.BATTERY_STATUS_CHARGING, plugged != 0);
         if (!s.valid()) return;
@@ -171,7 +172,7 @@ public class MonitorService extends Service {
             boolean trusted = engine.isTrusted();
             session.add(s, engine.getPowerW(), trusted);
             if (!s.plugged && trusted) {
-                LiveDischarge.add(s.timeMs, s.levelPct,
+                LiveDischarge.add(s.elapsedMs, s.timeMs, s.levelPct,
                         (float) Math.abs(engine.getPowerW()));
             }
         }

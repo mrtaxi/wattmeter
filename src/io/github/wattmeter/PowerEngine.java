@@ -66,7 +66,8 @@ public final class PowerEngine {
 
     private double emaPowerW;
     private boolean hasPower;
-    private long lastMs;
+    private long lastElapsedMs;
+    private boolean hasSample;
     private double avgPowerW;
     private boolean avgValid;
     private boolean lastCharging;
@@ -80,7 +81,7 @@ public final class PowerEngine {
             unitsKnown = true;
         }
 
-        boolean modeChanged = lastMs != 0 && s.charging != lastCharging;
+        boolean modeChanged = hasSample && s.charging != lastCharging;
         lastCharging = s.charging;
 
         if (modeChanged) {
@@ -94,8 +95,8 @@ public final class PowerEngine {
 
         double instant = powerW(s);
         if (plausible(instant)) {
-            if (!modeChanged && lastMs != 0 && s.timeMs > lastMs) {
-                double dtSec = (s.timeMs - lastMs) / 1000.0;
+            if (!modeChanged && hasSample && s.elapsedMs > lastElapsedMs) {
+                double dtSec = (s.elapsedMs - lastElapsedMs) / 1000.0;
                 double alpha = 1.0 - Math.exp(-dtSec / 12.0);
                 emaPowerW = emaPowerW == 0
                         ? instant
@@ -111,10 +112,12 @@ public final class PowerEngine {
             avgValid = false;
             hasPower = false;
         }
-        lastMs = s.timeMs;
+        lastElapsedMs = s.elapsedMs;
+        hasSample = true;
 
         window.addLast(s);
-        while (!window.isEmpty() && s.timeMs - window.peekFirst().timeMs > WINDOW_MS) {
+        while (!window.isEmpty()
+                && s.elapsedMs - window.peekFirst().elapsedMs > WINDOW_MS) {
             window.removeFirst();
         }
         recalibrate();
@@ -142,12 +145,12 @@ public final class PowerEngine {
     }
 
     public boolean isCalibrated() {
-        return lastMs == 0 ? false
-                : (lastCharging ? calibratedCharging : calibratedDischarging);
+        return hasSample
+                && (lastCharging ? calibratedCharging : calibratedDischarging);
     }
 
     public double getFactor() {
-        return lastMs == 0 ? 0 : factor(lastCharging);
+        return hasSample ? factor(lastCharging) : 0;
     }
 
     public double getFactorCharging() {
@@ -200,7 +203,7 @@ public final class PowerEngine {
      * the pump ratio; that mode has to calibrate before its rows are plotted.
      */
     public boolean isTrusted() {
-        if (lastMs == 0) return false;
+        if (!hasSample) return false;
         boolean calibrated = lastCharging ? calibratedCharging : calibratedDischarging;
         if (calibrated) return true;
         // The 1:1 microamp default is exact on discharge: there is no charge
@@ -238,7 +241,7 @@ public final class PowerEngine {
     /** Calibration window length in seconds, for the "calibrating…" hint. */
     public long getWindowSeconds() {
         if (window.size() < 2) return 0;
-        return (window.peekLast().timeMs - window.peekFirst().timeMs) / 1000;
+        return (window.peekLast().elapsedMs - window.peekFirst().elapsedMs) / 1000;
     }
 
     // --------------------------------------------------------------- internals
@@ -260,7 +263,7 @@ public final class PowerEngine {
 
         Snapshot first = window.peekFirst();
         Snapshot last = window.peekLast();
-        long span = last.timeMs - first.timeMs;
+        long span = last.elapsedMs - first.elapsedMs;
         if (span < MIN_SPAN_MS) return;
 
         double n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
@@ -270,7 +273,7 @@ public final class PowerEngine {
         double prevQ = Double.NaN;
 
         for (Snapshot s : window) {
-            double x = (s.timeMs - first.timeMs) / 1000.0;
+            double x = (s.elapsedMs - first.elapsedMs) / 1000.0;
             double y = s.chargeRaw - q0;
             if (!Double.isNaN(prevQ) && s.chargeRaw != prevQ) steps++;
             prevQ = s.chargeRaw;

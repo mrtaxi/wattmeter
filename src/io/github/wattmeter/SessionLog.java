@@ -24,7 +24,7 @@ final class SessionLog {
 
     private BufferedWriter out;
     private File file;
-    private long lastWrite;
+    private long lastWriteElapsed;
     private static volatile File active;
 
     /** File being written right now; retention must never delete it. */
@@ -49,6 +49,8 @@ final class SessionLog {
             out = new BufferedWriter(new FileWriter(file, true));
             out.write(SessionRow.HEADER + "\n");
             out.flush();
+            // Negative base so the first sample writes even at uptime 0.
+            lastWriteElapsed = -1500;
             active = file;
         } catch (Exception e) {
             out = null;
@@ -58,8 +60,8 @@ final class SessionLog {
     synchronized void add(Snapshot s, double powerW, boolean trusted) {
         if (out == null) return;
         if (!PowerEngine.plausible(powerW)) return;
-        if (s.timeMs - lastWrite < 1500) return;
-        lastWrite = s.timeMs;
+        if (s.elapsedMs - lastWriteElapsed < 1500) return;
+        lastWriteElapsed = s.elapsedMs;
         try {
             out.write(String.format(Locale.US, "%s,%d,%d,%d,%d,%d,%.1f,%d,%d,%.2f,%d%n",
                     iso.format(new Date(s.timeMs)), s.timeMs, s.levelPct, s.voltageMv,

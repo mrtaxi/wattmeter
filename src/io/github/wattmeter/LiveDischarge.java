@@ -12,21 +12,26 @@ final class LiveDischarge {
 
     private static final int CAP = 5000;
     private static final List<SessionStore.Point> POINTS = new ArrayList<>();
-    private static long startMs = -1;
+    private static long startElapsedMs = -1;
 
     private LiveDischarge() {
     }
 
     static synchronized void clear() {
         POINTS.clear();
-        startMs = -1;
+        startElapsedMs = -1;
     }
 
-    static synchronized void add(long timeMs, int soc, float watts) {
+    /**
+     * @param elapsedMs monotonic uptime, used for the chart X axis
+     * @param timeMs    wall-clock epoch, kept for merging with stored runs
+     */
+    static synchronized void add(long elapsedMs, long timeMs, int soc, float watts) {
         if (!PowerEngine.plausible(watts)) return;
-        if (startMs < 0) startMs = timeMs;
+        if (startElapsedMs < 0) startElapsedMs = elapsedMs;
         if (POINTS.size() >= CAP) POINTS.remove(0);
-        POINTS.add(new SessionStore.Point((timeMs - startMs) / 60000.0, timeMs, soc, watts));
+        POINTS.add(new SessionStore.Point(
+                (elapsedMs - startElapsedMs) / 60000.0, timeMs, soc, watts));
     }
 
     static synchronized List<SessionStore.Point> snapshot() {

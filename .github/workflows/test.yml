@@ -34,8 +34,10 @@ jobs:
             tools/TrustedTest.java \
             tools/SessionRowTest.java \
             tools/ChartGapTest.java \
-            tools/ChartBucketTest.java
+            tools/ChartBucketTest.java \
+            tools/ClockRollbackTest.java
           java -cp tools/classes io.github.wattmeter.TrustedTest
           java -cp tools/classes io.github.wattmeter.SessionRowTest
           java -cp tools/classes io.github.wattmeter.ChartGapTest
           java -cp tools/classes io.github.wattmeter.ChartBucketTest
+          java -cp tools/classes io.github.wattmeter.ClockRollbackTest

@@ -7,7 +7,10 @@ package io.github.wattmeter;
  */
 public final class Snapshot {
 
+    /** Wall-clock time in epoch milliseconds; used for CSV and absolute display. */
     public final long timeMs;
+    /** Monotonic uptime in milliseconds; used for every interval and window. */
+    public final long elapsedMs;
     public final int voltageMv;
     public final int currentRaw;
     public final int chargeRaw;
@@ -16,9 +19,15 @@ public final class Snapshot {
     public final boolean charging;
     public final boolean plugged;
 
-    public Snapshot(long timeMs, int voltageMv, int currentRaw, int chargeRaw,
-                    int levelPct, int tempTenths, boolean charging, boolean plugged) {
+    /**
+     * Production constructor: wall-clock time for the CSV and monotonic time
+     * for all intervals.
+     */
+    public Snapshot(long timeMs, long elapsedMs, int voltageMv, int currentRaw,
+                    int chargeRaw, int levelPct, int tempTenths,
+                    boolean charging, boolean plugged) {
         this.timeMs = timeMs;
+        this.elapsedMs = elapsedMs;
         this.voltageMv = voltageMv;
         this.currentRaw = currentRaw;
         this.chargeRaw = chargeRaw;
@@ -26,6 +35,16 @@ public final class Snapshot {
         this.tempTenths = tempTenths;
         this.charging = charging;
         this.plugged = plugged;
+    }
+
+    /**
+     * Test/local fallback: uses the wall-clock value as the monotonic one.
+     * Production code must pass the platform's monotonic elapsed time.
+     */
+    public Snapshot(long timeMs, int voltageMv, int currentRaw, int chargeRaw,
+                    int levelPct, int tempTenths, boolean charging, boolean plugged) {
+        this(timeMs, timeMs, voltageMv, currentRaw, chargeRaw,
+                levelPct, tempTenths, charging, plugged);
     }
 
     public boolean valid() {
