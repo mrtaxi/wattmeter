@@ -37,10 +37,12 @@ jobs:
             tools/ChartGapTest.java \
             tools/ChartBucketTest.java \
             tools/ClockRollbackTest.java \
-            tools/CellAgeTest.java
+            tools/CellAgeTest.java \
+            tools/MissingCounterTest.java
           java -cp tools/classes io.github.wattmeter.TrustedTest
           java -cp tools/classes io.github.wattmeter.SessionRowTest
           java -cp tools/classes io.github.wattmeter.ChartGapTest
           java -cp tools/classes io.github.wattmeter.ChartBucketTest
           java -cp tools/classes io.github.wattmeter.ClockRollbackTest
           java -cp tools/classes io.github.wattmeter.CellAgeTest
+          java -cp tools/classes io.github.wattmeter.MissingCounterTest

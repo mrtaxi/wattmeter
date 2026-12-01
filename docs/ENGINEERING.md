@@ -72,6 +72,7 @@ Keep this file updated after every milestone.
 | 51 | Diagnostics respects root OFF | verified on Ace 2 Pro; no release yet |
 | 52 | Session row validation | verified on Ace 2 Pro; no release yet |
 | 53 | SessionLog naming and failure handling | verified on Ace 2 Pro; no release yet |
+| 54 | Display without charge counter | done, unit-tested; no release yet |
 | Field test | 24 h run of the 0.6.9 review test build | restarted 2026-12-01 15:09 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1497,6 +1498,30 @@ Write/flush failures were swallowed while the handle stayed open.
 `session-20261201-150906-527.csv` with exactly one header; charts and CSV
 rendered normally. All six offline suites pass (95 checks); CI is green.
 
+## Stage 54 implementation (display without charge counter)
+
+**Problem.** `Snapshot.valid()` required `CHARGE_COUNTER`. A device that does
+not expose the counter was ignored entirely, so even the provisional power
+from current and voltage stayed hidden.
+
+**Fix.**
+
+- `Snapshot.valid()` now covers voltage and current only;
+  `hasChargeCounter()` is a separate check.
+- `PowerEngine` always computes and smooths power, so the provisional value is
+  shown. Only counter-bearing samples enter the calibration window; a missing
+  counter clears the window and the average, so stale samples cannot
+  calibrate later.
+- The CSV keeps the raw `Integer.MIN_VALUE` sentinel; the format is unchanged.
+- No version bump; next release 0.6.10.
+
+**Verification.** `MissingCounterTest` covers display without a counter, the
+trusted default, an empty calibration window, a counter sample after a
+counter-less gap and clearing the window when the counter disappears
+(12 checks). All seven offline suites pass
+(23 + 26 + 12 + 13 + 12 + 9 + 12 = 107); CI runs them. The Ace 2 Pro exposes
+a counter, so its UI is unchanged; the missing-counter path is unit-tested.
+
 ## Field test (24 h, latest run 0.6.9 review test, started 2026-12-01 15:09)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
@@ -1589,21 +1614,24 @@ javac --release 8 -d tools/classes \
     src/io/github/wattmeter/ChartBucket.java \
     src/io/github/wattmeter/CellAge.java \
     tools/TrustedTest.java tools/SessionRowTest.java tools/ChartGapTest.java \
-    tools/ChartBucketTest.java tools/ClockRollbackTest.java tools/CellAgeTest.java
+    tools/ChartBucketTest.java tools/ClockRollbackTest.java tools/CellAgeTest.java \
+    tools/MissingCounterTest.java
 java -cp tools/classes io.github.wattmeter.TrustedTest
 java -cp tools/classes io.github.wattmeter.SessionRowTest
 java -cp tools/classes io.github.wattmeter.ChartGapTest
 java -cp tools/classes io.github.wattmeter.ChartBucketTest
 java -cp tools/classes io.github.wattmeter.ClockRollbackTest
 java -cp tools/classes io.github.wattmeter.CellAgeTest
+java -cp tools/classes io.github.wattmeter.MissingCounterTest
 ```
 
 `TrustedTest` covers the calibration trust rules (23 checks);
 `SessionRowTest` covers the session CSV contract (26 checks); `ChartGapTest`
 covers the line-break threshold (12 checks); `ChartBucketTest` covers the
 bucket guard (13 checks); `ClockRollbackTest` covers the monotonic-time split
-(12 checks); `CellAgeTest` covers the cell-sample age (9 checks). The older
-recorded-CSV replay harness stays local and is not part of the repository.
+(12 checks); `CellAgeTest` covers the cell-sample age (9 checks);
+`MissingCounterTest` covers the counter-less display path (12 checks). The
+older recorded-CSV replay harness stays local and is not part of the repository.
 
 ### Toolchain pitfalls (already solved)
 

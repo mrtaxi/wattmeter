@@ -47,9 +47,17 @@ public final class Snapshot {
                 levelPct, tempTenths, charging, plugged);
     }
 
+    /**
+     * Valid for showing power. The charge counter is optional: some devices do
+     * not expose it, and the current/voltage estimate is still useful.
+     */
     public boolean valid() {
         return voltageMv > 1000 && voltageMv < 10000
-                && currentRaw != Integer.MIN_VALUE
-                && chargeRaw != Integer.MIN_VALUE;
+                && currentRaw != Integer.MIN_VALUE;
+    }
+
+    /** Calibration needs the counter; display does not. */
+    public boolean hasChargeCounter() {
+        return chargeRaw != Integer.MIN_VALUE;
     }
 }

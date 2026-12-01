@@ -115,12 +115,19 @@ public final class PowerEngine {
         lastElapsedMs = s.elapsedMs;
         hasSample = true;
 
-        window.addLast(s);
-        while (!window.isEmpty()
-                && s.elapsedMs - window.peekFirst().elapsedMs > WINDOW_MS) {
-            window.removeFirst();
+        if (s.hasChargeCounter()) {
+            window.addLast(s);
+            while (!window.isEmpty()
+                    && s.elapsedMs - window.peekFirst().elapsedMs > WINDOW_MS) {
+                window.removeFirst();
+            }
+            recalibrate();
+        } else {
+            // Display can continue from current/voltage, but a missing counter
+            // must not poison the calibration window or keep stale samples.
+            window.clear();
+            avgValid = false;
         }
-        recalibrate();
     }
 
     /** Instantaneous power, smoothed; positive means charging. */
