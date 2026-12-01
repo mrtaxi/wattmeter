@@ -219,6 +219,10 @@ final class RootReader {
                     continue;
                 }
                 if (!r.lines.isEmpty()) return r.lines;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                last = e;
+                break;
             } catch (Exception e) {
                 last = e;
             }

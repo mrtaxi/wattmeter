@@ -80,7 +80,7 @@ Keep this file updated after every milestone.
 | 59 | Cell history write serialization (review #9) | done, verified on Ace 2 Pro; 0.6.13 |
 | 60 | Day timeline ordering and retention serialization (review #10) | done, ribbon/settings verified on Ace 2 Pro; 0.6.14 |
 | 61 | Backup policy and diagnostics preview (review #11) | done, preview/share/cleanup verified on Ace 2 Pro; 0.6.15 |
-| 62 | Bounded root commands and watchdog worker (review #1) | unit-tested; CI + device pending |
+| 62 | Bounded root commands and watchdog worker (review #1) | unit-tested + CI; device pending |
 | Field test | 24 h run of build 0.6.15 on the Ace 2 Pro | restarted 2026-12-01 21:05 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1786,8 +1786,8 @@ accepted output with any exit code.
 **Verification.** The new test covers normal output, stderr merging, empty and
 over-cap output, nonzero exit, a missing command and a command that outlives
 its timeout. The signed `0.6.16-dev` APK builds (120,360 bytes, SHA-256
-`16da01a77d90ee3062648186a6abaaf3f0e799016931e81ce0900877a3797b02`);
-CI and a device check are pending.
+`50549535b2f80d650ae692415272a063737e67eb56ffcafd3e6920e843d654c4`).
+CI passed on 2026-12-01 (run 46742353695); the device check is pending.
 
 ## Field test (24 h, latest run 0.6.15, started 2026-12-01 21:05)
 
