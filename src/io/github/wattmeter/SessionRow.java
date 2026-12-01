@@ -34,17 +34,46 @@ final class SessionRow implements Comparable<SessionRow> {
         this.trusted = trusted;
     }
 
-    /** Returns null for a short or malformed line, like the readers did. */
-    static SessionRow parse(String line) {
-        String[] v = line.split(",");
+    /** True only for the 0.6.2+ header with the trailing trusted column. */
+    static boolean hasTrustedHeader(String header) {
+        if (header == null) return false;
+        String[] v = header.split(",", -1);
+        return v.length >= 11 && "trusted".equals(v[10].trim());
+    }
+
+    /**
+     * Returns null for a short or malformed line.
+     *
+     * @param hasTrusted whether the file header has the trailing trusted
+     *                   column; legacy ten-column files are trusted by default
+     */
+    static SessionRow parse(String line, boolean hasTrusted) {
+        // -1 keeps a trailing empty trusted column, so it cannot look legacy.
+        String[] v = line.split(",", -1);
         if (v.length < MIN_COLUMNS) return null;
+        if (hasTrusted && v.length < 11) return null;
         try {
             long epochMs = Long.parseLong(v[1].trim());
+            if (epochMs <= 0) return null;
             int soc = Integer.parseInt(v[2].trim());
-            boolean charging = "1".equals(v[7].trim());
-            double powerW = Math.abs(Double.parseDouble(v[9].trim()));
-            // A missing flag means the file predates it: keep the old rows.
-            boolean trusted = v.length < 11 || !"0".equals(v[10].trim());
+            if (soc < 0 || soc > 100) return null;
+            String chargingFlag = v[7].trim();
+            String pluggedFlag = v[8].trim();
+            if (!"0".equals(chargingFlag) && !"1".equals(chargingFlag)) return null;
+            if (!"0".equals(pluggedFlag) && !"1".equals(pluggedFlag)) return null;
+            boolean charging = "1".equals(chargingFlag);
+            double power = Double.parseDouble(v[9].trim());
+            if (!Double.isFinite(power)) return null;
+            double powerW = Math.abs(power);
+            boolean trusted;
+            if (hasTrusted) {
+                String flag = v[10].trim();
+                if (!"0".equals(flag) && !"1".equals(flag)) return null;
+                trusted = "1".equals(flag);
+            } else {
+                // Old files predate the flag: keep their rows.
+                trusted = true;
+            }
             return new SessionRow(epochMs, soc, powerW, charging, trusted);
         } catch (NumberFormatException e) {
             return null;

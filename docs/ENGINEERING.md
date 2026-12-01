@@ -70,7 +70,8 @@ Keep this file updated after every milestone.
 | 49 | Stored session time normalization (time-base part 3) | done, verified on Ace 2 Pro; 0.6.9 |
 | 50 | Cell sample age (review #7) | verified on Ace 2 Pro; no release yet |
 | 51 | Diagnostics respects root OFF | verified on Ace 2 Pro; no release yet |
-| Field test | 24 h run of the 0.6.9 review test build | restarted 2026-12-01 15:01 |
+| 52 | Session row validation | verified on Ace 2 Pro; no release yet |
+| Field test | 24 h run of the 0.6.9 review test build | restarted 2026-12-01 15:06 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.6.9.apk`, 112 KB, signed V3, package
@@ -1451,7 +1452,31 @@ still triggered `su` and collected vendor values.
 `[vendor]` block; with root ON it produced `[vendor]` and the expected values.
 All six offline suites pass (88 checks); the signed test build compiles.
 
-## Field test (24 h, latest run 0.6.9 review test, started 2026-12-01 15:01)
+## Stage 52 implementation (session row validation)
+
+**Problem.** `SessionRow.parse` used `split(",")`, which drops a trailing empty
+field. A malformed new row with an empty `trusted` column could therefore look
+like a legacy row and be trusted. Charging/plugged flags, SOC and non-finite
+power were not validated either.
+
+**Fix.**
+
+- `split(",", -1)` keeps a trailing empty trusted column.
+- The readers inspect the header with `SessionRow.hasTrustedHeader()` and pass
+  the flag; a ten-column legacy row is trusted, a new row must have 11 columns.
+- New rows require the trusted flag to be exactly 0/1, both flags 0/1, SOC
+  0–100, epoch > 0 and finite power. Malformed rows return null and are
+  skipped; old ten-column rows keep their trusted default.
+- No version bump; next release 0.6.10.
+
+**Verification.** `SessionRowTest` covers legacy/new headers, empty trusted,
+bad charging/plugged flags, bad SOC, NaN power, sorting and the existing CSV
+contract (26 checks). All six offline suites pass (23 + 26 + 12 + 13 + 12 + 9);
+CI runs them. The signed test build was installed on the Ace 2 Pro; charts and
+CSV render from the 11-column header, while the legacy 10-column path stays
+unit-tested.
+
+## Field test (24 h, latest run 0.6.9 review test, started 2026-12-01 15:06)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
 current run uses the 0.6.9 review test build (versionCode 16); the checklist below still applies.
@@ -1553,7 +1578,7 @@ java -cp tools/classes io.github.wattmeter.CellAgeTest
 ```
 
 `TrustedTest` covers the calibration trust rules (23 checks);
-`SessionRowTest` covers the session CSV contract (19 checks); `ChartGapTest`
+`SessionRowTest` covers the session CSV contract (26 checks); `ChartGapTest`
 covers the line-break threshold (12 checks); `ChartBucketTest` covers the
 bucket guard (13 checks); `ClockRollbackTest` covers the monotonic-time split
 (12 checks); `CellAgeTest` covers the cell-sample age (9 checks). The older

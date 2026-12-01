@@ -101,9 +101,11 @@ final class SessionStore {
             StringBuilder anomalyRows = new StringBuilder();
 
             try (BufferedReader r = new BufferedReader(new FileReader(f))) {
-                String line = r.readLine(); // header
+                String header = r.readLine();
+                boolean hasTrusted = SessionRow.hasTrustedHeader(header);
+                String line;
                 while ((line = r.readLine()) != null) {
-                    SessionRow row = SessionRow.parse(line);
+                    SessionRow row = SessionRow.parse(line, hasTrusted);
                     if (row == null) continue;
                     rows++;
                     if (row.trusted) trustedRows++;
@@ -150,9 +152,11 @@ final class SessionStore {
         if (f == null || !f.isFile()) return points;
         List<SessionRow> rows = new ArrayList<>();
         try (BufferedReader r = new BufferedReader(new FileReader(f))) {
-            String line = r.readLine(); // header
+            String header = r.readLine();
+            boolean hasTrusted = SessionRow.hasTrustedHeader(header);
+            String line;
             while ((line = r.readLine()) != null) {
-                SessionRow row = SessionRow.parse(line);
+                SessionRow row = SessionRow.parse(line, hasTrusted);
                 if (row == null) continue;
                 if (mode >= 0 && (row.charging ? 1 : 0) != mode) continue;
                 if (!row.trusted) continue;

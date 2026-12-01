@@ -104,9 +104,11 @@ final class RunLoader {
 
     private static void read(File f, long from, List<Row> out) {
         try (BufferedReader r = new BufferedReader(new FileReader(f))) {
-            String line = r.readLine(); // header
+            String header = r.readLine();
+            boolean hasTrusted = SessionRow.hasTrustedHeader(header);
+            String line;
             while ((line = r.readLine()) != null) {
-                SessionRow row = SessionRow.parse(line);
+                SessionRow row = SessionRow.parse(line, hasTrusted);
                 if (row == null || !row.trusted) continue;
                 if (row.epochMs < from) continue;
                 float watts = (float) row.powerW;
