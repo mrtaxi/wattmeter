@@ -39,19 +39,31 @@ public class WatchdogJob extends JobService {
     }
 
     @Override
-    public boolean onStartJob(JobParameters params) {
+    public boolean onStartJob(final JobParameters params) {
         if (!Prefs.watchdog(this) || !Prefs.wantRunning(this)) return false;
         if (MonitorService.alive) return false;
 
         Prefs.setLastWatchdog(this, System.currentTimeMillis());
-        try {
-            startForegroundService(new Intent(this, MonitorService.class));
-        } catch (Throwable t) {
-            if (RootReader.canRoot()) {
-                RootReader.startService(this);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    try {
+                        startForegroundService(
+                                new Intent(WatchdogJob.this, MonitorService.class));
+                    } catch (Throwable t) {
+                        // Root is only a fallback; it is time-bounded so a
+                        // Magisk prompt or a hung su cannot hold the job.
+                        if (RootReader.canRoot()) {
+                            RootReader.startService(WatchdogJob.this);
+                        }
+                    }
+                } finally {
+                    jobFinished(params, false);
+                }
             }
-        }
-        return false;
+        }, "watchdog-start").start();
+        return true;
     }
 
     @Override

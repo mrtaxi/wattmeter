@@ -33,6 +33,7 @@ jobs:
             src/io/github/wattmeter/ChartBucket.java \
             src/io/github/wattmeter/CellAge.java \
             src/io/github/wattmeter/CellsHistoryFile.java \
+            src/io/github/wattmeter/CommandRunner.java \
             src/io/github/wattmeter/DayTimelineBuilder.java \
             tools/TrustedTest.java \
             tools/SessionRowTest.java \
@@ -42,7 +43,8 @@ jobs:
             tools/CellAgeTest.java \
             tools/MissingCounterTest.java \
             tools/CellsHistoryTest.java \
-            tools/DayTimelineTest.java
+            tools/DayTimelineTest.java \
+            tools/CommandRunnerTest.java
           java -cp tools/classes io.github.wattmeter.TrustedTest
           java -cp tools/classes io.github.wattmeter.SessionRowTest
           java -cp tools/classes io.github.wattmeter.ChartGapTest
@@ -52,6 +54,7 @@ jobs:
           java -cp tools/classes io.github.wattmeter.MissingCounterTest
           java -cp tools/classes io.github.wattmeter.CellsHistoryTest
           java -cp tools/classes io.github.wattmeter.DayTimelineTest
+          java -cp tools/classes io.github.wattmeter.CommandRunnerTest
 
   android-smoke:
     runs-on: ubuntu-latest

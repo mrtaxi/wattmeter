@@ -2,9 +2,9 @@ package io.github.wattmeter;
 
 import android.content.Context;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -18,6 +18,11 @@ final class RootReader {
 
     static final String OP = "/sys/class/oplus_chg";
     static final String PS = "/sys/class/power_supply";
+
+    private static final long QUICK_TIMEOUT_MS = 2500;
+    private static final long READ_TIMEOUT_MS = 5000;
+    private static final int MAX_OUTPUT_BYTES = 64 * 1024;
+    private static final int MAX_OUTPUT_LINES = 500;
 
     static final class Vendor {
         boolean ok;
@@ -129,7 +134,7 @@ final class RootReader {
 
     static boolean canRoot() {
         try {
-            List<String> out = exec("id");
+            List<String> out = exec("id", QUICK_TIMEOUT_MS);
             for (String line : out) {
                 if (line.contains("uid=0")) return true;
             }
@@ -141,7 +146,7 @@ final class RootReader {
     static void startService(Context c) {
         try {
             exec("/system/bin/am start-foreground-service -n " + c.getPackageName()
-                    + "/.MonitorService");
+                    + "/.MonitorService", QUICK_TIMEOUT_MS);
         } catch (Exception ignored) {
         }
     }
@@ -152,7 +157,8 @@ final class RootReader {
      */
     static boolean openActivity(String pkg, String cls) {
         try {
-            List<String> out = exec("/system/bin/am start -n " + pkg + "/" + cls);
+            List<String> out = exec("/system/bin/am start -n " + pkg + "/" + cls,
+                    QUICK_TIMEOUT_MS);
             for (String line : out) {
                 if (line.contains("Starting:")) return true;
             }
@@ -190,25 +196,31 @@ final class RootReader {
     }
 
     private static List<String> exec(String script) throws Exception {
+        return exec(script, READ_TIMEOUT_MS);
+    }
+
+    private static List<String> exec(String script, long timeoutMs) throws Exception {
         String[] candidates = {"su", "/system/bin/su", "/debug_ramdisk/su", "/system/xbin/su"};
+        long deadline = System.currentTimeMillis() + timeoutMs;
         Exception last = null;
         for (String su : candidates) {
-            List<String> lines = new ArrayList<>();
-            Process p = null;
+            long remaining = deadline - System.currentTimeMillis();
+            if (remaining <= 0) break;
             try {
-                p = new ProcessBuilder(su, "-c", script)
-                        .redirectErrorStream(true).start();
-                try (BufferedReader r = new BufferedReader(
-                        new InputStreamReader(p.getInputStream()))) {
-                    String line;
-                    while ((line = r.readLine()) != null) lines.add(line);
+                CommandRunner.Result r = CommandRunner.run(
+                        Arrays.asList(su, "-c", script), remaining,
+                        MAX_OUTPUT_BYTES, MAX_OUTPUT_LINES);
+                if (r.timedOut) {
+                    last = new IOException("su timeout");
+                    break;
                 }
-                p.waitFor();
-                if (!lines.isEmpty()) return lines;
+                if (r.exitCode != 0) {
+                    last = new IOException("su exit " + r.exitCode);
+                    continue;
+                }
+                if (!r.lines.isEmpty()) return r.lines;
             } catch (Exception e) {
                 last = e;
-            } finally {
-                if (p != null) p.destroy();
             }
         }
         if (last != null) throw last;

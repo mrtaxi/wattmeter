@@ -80,6 +80,7 @@ Keep this file updated after every milestone.
 | 59 | Cell history write serialization (review #9) | done, verified on Ace 2 Pro; 0.6.13 |
 | 60 | Day timeline ordering and retention serialization (review #10) | done, ribbon/settings verified on Ace 2 Pro; 0.6.14 |
 | 61 | Backup policy and diagnostics preview (review #11) | done, preview/share/cleanup verified on Ace 2 Pro; 0.6.15 |
+| 62 | Bounded root commands and watchdog worker (review #1) | unit-tested; CI + device pending |
 | Field test | 24 h run of build 0.6.15 on the Ace 2 Pro | restarted 2026-12-01 21:05 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1755,6 +1756,39 @@ confirmation. The 12 legacy `files/diagnostics` reports were removed on app
 start; new reports are written to `no_backup/diagnostics` with millisecond
 names.
 
+## Stage 62 implementation (bounded root commands and watchdog worker)
+
+**Problem.** `WatchdogJob.onStartJob` ran on the main thread. Its direct
+foreground start is fast, but the root fallback called `su` synchronously, so
+a Magisk prompt or a hung `su` could block the main thread into an ANR. The
+boot and charger receivers already used workers and `goAsync`, but
+`goAsync` does not extend the broadcast deadline; `RootReader.exec` waited for
+stdout EOF before an unbounded `waitFor`, grew without an output limit and
+accepted output with any exit code.
+
+**Fix.**
+
+- New pure `CommandRunner` runs one external command with a hard process
+  deadline, a reader thread, `destroyForcibly` on timeout, merged stderr, a
+  64 KB / 500 line output cap and an exit code. Callers must be off the main
+  thread.
+- `RootReader.exec` uses it and enforces one total deadline across the `su`
+  candidates. Quick root checks and starts use 2.5 s; vendor and raw reads use
+  5 s. A timeout or nonzero exit is an error.
+- `WatchdogJob.onStartJob` only checks preferences and starts a worker; it
+  returns `true` and calls `jobFinished` in `finally`. The direct foreground
+  start is still tried first, and the root fallback is time-bounded.
+- `BootReceiver` and `PowerReceiver` keep `goAsync` and their worker, but the
+  root fallback is now bounded and `pending.finish()` remains in `finally`.
+- `CommandRunnerTest` adds 25 checks; the ten suites now total 176.
+- No version bump.
+
+**Verification.** The new test covers normal output, stderr merging, empty and
+over-cap output, nonzero exit, a missing command and a command that outlives
+its timeout. The signed `0.6.16-dev` APK builds (120,360 bytes, SHA-256
+`16da01a77d90ee3062648186a6abaaf3f0e799016931e81ce0900877a3797b02`);
+CI and a device check are pending.
+
 ## Field test (24 h, latest run 0.6.15, started 2026-12-01 21:05)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
@@ -1847,11 +1881,12 @@ javac --release 8 -d tools/classes \
     src/io/github/wattmeter/ChartBucket.java \
     src/io/github/wattmeter/CellAge.java \
     src/io/github/wattmeter/CellsHistoryFile.java \
+    src/io/github/wattmeter/CommandRunner.java \
     src/io/github/wattmeter/DayTimelineBuilder.java \
     tools/TrustedTest.java tools/SessionRowTest.java tools/ChartGapTest.java \
     tools/ChartBucketTest.java tools/ClockRollbackTest.java tools/CellAgeTest.java \
     tools/MissingCounterTest.java tools/CellsHistoryTest.java \
-    tools/DayTimelineTest.java
+    tools/DayTimelineTest.java tools/CommandRunnerTest.java
 java -cp tools/classes io.github.wattmeter.TrustedTest
 java -cp tools/classes io.github.wattmeter.SessionRowTest
 java -cp tools/classes io.github.wattmeter.ChartGapTest
@@ -1861,6 +1896,7 @@ java -cp tools/classes io.github.wattmeter.CellAgeTest
 java -cp tools/classes io.github.wattmeter.MissingCounterTest
 java -cp tools/classes io.github.wattmeter.CellsHistoryTest
 java -cp tools/classes io.github.wattmeter.DayTimelineTest
+java -cp tools/classes io.github.wattmeter.CommandRunnerTest
 ```
 
 `TrustedTest` covers the calibration trust rules (23 checks);
@@ -1872,8 +1908,9 @@ bucket guard (13 checks); `ClockRollbackTest` covers the monotonic-time split
 `CellsHistoryTest` covers the cell-history write lock, old five-column files,
 crash-truncated lines and newest-first loading (27 checks); `DayTimelineTest`
 covers unsorted segments, merge-end growth, mode/gap splits, file order and
-blips (17 checks). The older recorded-CSV replay harness stays local and is
-not part of the repository.
+blips (17 checks); `CommandRunnerTest` covers exit codes, merged stderr,
+bounded output, timeouts and a missing command (25 checks). The older
+recorded-CSV replay harness stays local and is not part of the repository.
 
 ### Toolchain pitfalls (already solved)
 
