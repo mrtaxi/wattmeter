@@ -43,6 +43,7 @@ final class RootReader {
         String logContent;
         long ageSec = -1;
         double uptimeSec = -1;
+        double cellsTs = -1;
         String error;
 
         int displayCell1Mv() {
@@ -113,6 +114,9 @@ final class RootReader {
                 default: break;
             }
         }
+        // `cells` may be printed before `uptime`; compute the age only after
+        // the whole output has been parsed.
+        v.ageSec = CellAge.seconds(v.uptimeSec, v.cellsTs);
         parseBatteryLog(v);
         v.ok = v.soh > 0 || v.fcc > 0;
         if (!v.ok) v.error = "no vendor values";
@@ -256,10 +260,7 @@ final class RootReader {
         v.qmax2 = matchInt(raw, "qmax_2\\[(\\d+)\\]");
         v.cell1Mv = matchInt(raw, "voltage_cell1\\[(\\d+)\\]");
         v.cell2Mv = matchInt(raw, "voltage_cell2\\[(\\d+)\\]");
-        double ts = matchDouble(raw, "\\[(\\d+\\.\\d+)\\]");
-        if (ts >= 0 && v.uptimeSec > 0) {
-            v.ageSec = Math.max(0, (long) (v.uptimeSec - ts));
-        }
+        v.cellsTs = matchDouble(raw, "\\[(\\d+\\.\\d+)\\]");
     }
 
     private static int matchInt(String s, String re) {

@@ -864,7 +864,9 @@ public class MainActivity extends Activity {
             q2 = vendor.qmax2;
             c1 = vendor.displayCell1Mv();
             c2 = vendor.displayCell2Mv();
-            sampleMs = System.currentTimeMillis() - Math.max(0, vendor.ageSec) * 1000;
+            // An unknown age must not look like a fresh sample.
+            sampleMs = vendor.ageSec >= 0
+                    ? System.currentTimeMillis() - vendor.ageSec * 1000 : 0;
         } else {
             CellsStore.Data saved = CellsStore.load(this);
             if (saved != null) {
@@ -1447,7 +1449,8 @@ public class MainActivity extends Activity {
                 if (v.ok && v.qmax1 > 0 && v.qmax2 > 0) {
                     CellsStore.save(MainActivity.this, v.qmax1, v.qmax2,
                             v.displayCell1Mv(), v.displayCell2Mv(),
-                            System.currentTimeMillis() - Math.max(0, v.ageSec) * 1000);
+                            v.ageSec >= 0
+                                    ? System.currentTimeMillis() - v.ageSec * 1000 : 0);
                 }
                 CellsHistory.record(MainActivity.this, v);
                 runOnUiThread(new Runnable() {

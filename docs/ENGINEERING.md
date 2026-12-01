@@ -68,6 +68,7 @@ Keep this file updated after every milestone.
 | 47 | Chart bucket guard (time-base part 1) | done, verified on Ace 2 Pro; 0.6.9 |
 | 48 | Monotonic sample time (time-base part 2) | done, verified on Ace 2 Pro; 0.6.9 |
 | 49 | Stored session time normalization (time-base part 3) | done, verified on Ace 2 Pro; 0.6.9 |
+| 50 | Cell sample age (review #7) | built, CI; no release yet |
 | Field test | 24 h run of build 0.6.9 on the Ace 2 Pro | restarted 2026-12-01 14:30 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1406,6 +1407,27 @@ suites pass (23 + 19 + 12 + 13 + 12); CI runs them; the signed 0.6.8 time-base
 test build was installed on the Ace 2 Pro with normal charts, CSV and service.
 The clock-rollback path itself is unit/local tested; it ships in 0.6.9.
 
+## Stage 50 implementation (cell sample age)
+
+**Problem.** The root script printed `cells` before `uptime`, and `parseCells`
+computed the age immediately. `uptimeSec` was still -1, so `ageSec` stayed -1
+and the saved `sampleMs` became `now`; an old dmesg sample looked fresh.
+
+**Fix.**
+
+- `parseCells` stores the dmesg timestamp in `Vendor.cellsTs` and no longer
+  computes the age.
+- After the whole output is parsed, `ageSec = CellAge.seconds(uptimeSec,
+  cellsTs)`, independent of line order.
+- If the age is unknown, `sampleMs` is 0 rather than `now`, so the card does
+  not claim a fresh sample.
+- No version bump; review #7, next release 0.6.10.
+
+**Verification.** `CellAgeTest` covers valid, fractional, missing-uptime,
+missing-timestamp, future and zero age (6 checks). All six offline suites pass
+(23 + 19 + 12 + 13 + 12 + 6); CI runs them. The signed 0.6.9 test build
+compiles; the rooted-device age display check is pending.
+
 ## Field test (24 h, latest run 0.6.9, started 2026-12-01 14:30)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
@@ -1496,21 +1518,23 @@ javac --release 8 -d tools/classes \
     src/io/github/wattmeter/SessionRow.java \
     src/io/github/wattmeter/ChartGap.java \
     src/io/github/wattmeter/ChartBucket.java \
+    src/io/github/wattmeter/CellAge.java \
     tools/TrustedTest.java tools/SessionRowTest.java tools/ChartGapTest.java \
-    tools/ChartBucketTest.java tools/ClockRollbackTest.java
+    tools/ChartBucketTest.java tools/ClockRollbackTest.java tools/CellAgeTest.java
 java -cp tools/classes io.github.wattmeter.TrustedTest
 java -cp tools/classes io.github.wattmeter.SessionRowTest
 java -cp tools/classes io.github.wattmeter.ChartGapTest
 java -cp tools/classes io.github.wattmeter.ChartBucketTest
 java -cp tools/classes io.github.wattmeter.ClockRollbackTest
+java -cp tools/classes io.github.wattmeter.CellAgeTest
 ```
 
 `TrustedTest` covers the calibration trust rules (23 checks);
 `SessionRowTest` covers the session CSV contract (19 checks); `ChartGapTest`
 covers the line-break threshold (12 checks); `ChartBucketTest` covers the
 bucket guard (13 checks); `ClockRollbackTest` covers the monotonic-time split
-(12 checks). The older recorded-CSV replay harness stays local and is not
-part of the repository.
+(12 checks); `CellAgeTest` covers the cell-sample age (6 checks). The older
+recorded-CSV replay harness stays local and is not part of the repository.
 
 ### Toolchain pitfalls (already solved)
 

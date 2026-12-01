@@ -31,13 +31,16 @@ jobs:
             src/io/github/wattmeter/SessionRow.java \
             src/io/github/wattmeter/ChartGap.java \
             src/io/github/wattmeter/ChartBucket.java \
+            src/io/github/wattmeter/CellAge.java \
             tools/TrustedTest.java \
             tools/SessionRowTest.java \
             tools/ChartGapTest.java \
             tools/ChartBucketTest.java \
-            tools/ClockRollbackTest.java
+            tools/ClockRollbackTest.java \
+            tools/CellAgeTest.java
           java -cp tools/classes io.github.wattmeter.TrustedTest
           java -cp tools/classes io.github.wattmeter.SessionRowTest
           java -cp tools/classes io.github.wattmeter.ChartGapTest
           java -cp tools/classes io.github.wattmeter.ChartBucketTest
           java -cp tools/classes io.github.wattmeter.ClockRollbackTest
+          java -cp tools/classes io.github.wattmeter.CellAgeTest
