@@ -142,7 +142,16 @@ bash build.sh
 Optional: `KEY_PASS` if the private key has a different password,
 `VERSION_CODE` and `VERSION_NAME`.
 
-`build.sh` never stores the keystore password. The output is
+For an unsigned build without a keystore, set `SKIP_SIGN=1`:
+
+```bash
+SKIP_SIGN=1 bash build.sh
+```
+
+The output is `build/wattmeter-<version>-unsigned.apk`. The Android smoke CI
+job uses this mode.
+
+`build.sh` never stores the keystore password. A signed build is written to
 `build/wattmeter-<version>.apk`.
 
 For a local Android SDK layout with `platform34/android-34-ext12/android.jar`,
