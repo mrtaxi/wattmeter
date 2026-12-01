@@ -1695,9 +1695,10 @@ deletion were not serialized.
 - `SessionLog.FILE_LOCK` serializes session creation and close with retention
   deletion. Both sides run in the same process.
 - `Retention.deleteByPolicy` reads the current retention setting while holding
-  the lock and returns immediately for "keep forever"; the manual settings path
-  uses the same method. `cleanAllButCurrent` deletes under the lock, so a newly
-  started session cannot be removed.
+  the lock, returns immediately for "keep forever", and re-checks the setting
+  during the loop so a mid-run policy change stops the old rule. The manual
+  settings path uses the same method. `cleanAllButCurrent` deletes under the
+  lock, so a newly started session cannot be removed.
 - No version bump.
 
 **Verification.** `DayTimelineTest` adds 17 checks: unsorted input, merge-end

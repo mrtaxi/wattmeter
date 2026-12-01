@@ -80,18 +80,18 @@ final class Retention {
             int days = Prefs.retentionDays(c);
             if (days <= 0) return 0;
             long cutoff = System.currentTimeMillis() - days * DAY_MS;
-            return deleteLocked(c, cutoff, false);
+            return deleteLocked(c, cutoff, false, days);
         }
     }
 
     /** Manual purge: every session goes except the one being written now. */
     static int cleanAllButCurrent(Context c) {
         synchronized (SessionLog.FILE_LOCK) {
-            return deleteLocked(c, 0, true);
+            return deleteLocked(c, 0, true, 0);
         }
     }
 
-    private static int deleteLocked(Context c, long cutoff, boolean all) {
+    private static int deleteLocked(Context c, long cutoff, boolean all, int days) {
         File active = SessionLog.activeFile();
         File[] list = SessionStore.dir(c).listFiles();
         int deleted = 0;
@@ -99,7 +99,12 @@ final class Retention {
             for (File f : list) {
                 if (!f.isFile() || !f.getName().endsWith(".csv")) continue;
                 if (active != null && active.equals(f)) continue;
-                if (!all && f.lastModified() >= cutoff) continue;
+                if (!all) {
+                    // Stop if the policy changed while the loop was running;
+                    // the new cleanup (or "forever") owns the rest.
+                    if (Prefs.retentionDays(c) != days) break;
+                    if (f.lastModified() >= cutoff) continue;
+                }
                 if (f.delete()) deleted++;
             }
         }
