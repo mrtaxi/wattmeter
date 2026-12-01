@@ -25,10 +25,17 @@ public class BootReceiver extends BroadcastReceiver {
             @Override
             public void run() {
                 try {
-                    if (RootReader.canRoot()) {
-                        RootReader.startService(app);
-                    } else {
-                        Notify.showBootPrompt(app);
+                    // BOOT_COMPLETED is exempt from the background FGS start
+                    // restrictions, so try the ordinary start first. Root is
+                    // only a fallback when the OS/OEM refuses.
+                    try {
+                        app.startForegroundService(new Intent(app, MonitorService.class));
+                    } catch (Throwable t) {
+                        if (RootReader.canRoot()) {
+                            RootReader.startService(app);
+                        } else {
+                            Notify.showBootPrompt(app);
+                        }
                     }
                 } finally {
                     pending.finish();

@@ -120,6 +120,9 @@ public class MonitorService extends Service {
     public void onDestroy() {
         running = false;
         alive = false;
+        // The background charger broadcast is not deliverable on Android 8+;
+        // leave a charging-constrained job for the next plug event.
+        ChargingJob.ensure(this);
         engineState = "service stopped";
         CalibrationStore.save(engine, this);
         session.stop();

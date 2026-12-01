@@ -620,6 +620,11 @@ public class MainActivity extends Activity {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 Prefs.setPowerStart(MainActivity.this, isChecked);
+                if (isChecked) {
+                    ChargingJob.ensure(MainActivity.this);
+                } else {
+                    ChargingJob.cancel(MainActivity.this);
+                }
             }
         });
         card.addView(powerStartBox);
@@ -719,6 +724,7 @@ public class MainActivity extends Activity {
         if (Prefs.rootEnabled(this) && vendor == null) readVendor();
         loadSessions();
         Retention.maybeClean(this);
+        if (Prefs.powerStart(this) && !MonitorService.alive) ChargingJob.ensure(this);
     }
 
     @Override

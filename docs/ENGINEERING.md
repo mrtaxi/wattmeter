@@ -73,7 +73,8 @@ Keep this file updated after every milestone.
 | 52 | Session row validation | verified on Ace 2 Pro; no release yet |
 | 53 | SessionLog naming and failure handling | verified on Ace 2 Pro; no release yet |
 | 54 | Display without charge counter | done, unit-tested; no release yet |
-| Field test | 24 h run of the 0.6.9 review test build | restarted 2026-12-01 15:09 |
+| 55 | Charging job and direct boot start | verified on Ace 2 Pro; OnePlus 7/boot pending |
+| Field test | 24 h run of the 0.6.9 review test build | restarted 2026-12-01 17:04 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.6.9.apk`, 112 KB, signed V3, package
@@ -724,6 +725,11 @@ the charger was plugged in; `last_service_start` became 18:47:26 and the
 service came back as a foreground service with its notification, while
 `last_watchdog` stayed at 18:42:37. So the start came from `PowerReceiver`,
 not from the watchdog.
+
+This test was with the Activity open. A clean API 29 background test on 0.6.9
+(watchdog off, 29 minutes idle, cable plugged) left the service stopped, so
+the manifest receiver is best-effort only. Stage 55 adds the charging job and
+a direct boot foreground start.
 
 ## Stage 26 implementation (retention and time format)
 
@@ -1522,7 +1528,36 @@ counter-less gap and clearing the window when the counter disappears
 (23 + 26 + 12 + 13 + 12 + 9 + 12 = 107); CI runs them. The Ace 2 Pro exposes
 a counter, so its UI is unchanged; the missing-counter path is unit-tested.
 
-## Field test (24 h, latest run 0.6.9 review test, started 2026-12-01 15:09)
+## Stage 55 implementation (charging job and direct boot start)
+
+**Problem.** Android 8+ does not deliver manifest `ACTION_POWER_CONNECTED` to a
+background app. A clean OnePlus 7 API 29 test (Stop, watchdog off, 29 minutes
+idle, cable plugged) left the service stopped. Boot is different:
+`BOOT_COMPLETED` is exempt, but the no-root receiver only posted a prompt.
+
+**Fix.**
+
+- `ChargingJob` is a persisted `JobScheduler` job with
+  `setRequiresCharging(true)`. When `power_start` is on and the service is
+  stopped, it starts `MonitorService`, which is a normal foreground service
+  with the monitor notification. It ignores `want_running` by design: the
+  checkbox means "start on charger" even after a manual Stop.
+- The job is scheduled on service destroy, on the power-start toggle and when
+  the Activity resumes with the service stopped; turning the checkbox off
+  cancels it.
+- `BootReceiver` tries a direct `startForegroundService` first (the
+  `BOOT_COMPLETED` exemption), then a root fallback, then the notification
+  prompt.
+- `PowerReceiver` remains the foreground/recent best-effort path.
+- No version bump; next release 0.6.10.
+
+**Verification.** On the Ace 2 Pro the job appeared in `dumpsys jobscheduler`
+as job 1002 with `CHARGING` and `PERSISTED`. After Stop and a simulated AC
+connection the service started, the monitor notification (id 1) appeared,
+`last_service_start` updated and `last_watchdog` stayed unchanged. The
+OnePlus 7 API 29 and reboot checks are pending the 0.6.10 install.
+
+## Field test (24 h, latest run 0.6.9 review test, started 2026-12-01 17:04)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
 current run uses the 0.6.9 review test build (versionCode 16); the checklist below still applies.
