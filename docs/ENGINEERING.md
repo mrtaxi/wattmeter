@@ -1466,6 +1466,25 @@ Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.7-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.2-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.1-beta1>.
 
+### Published beta sequence
+
+Release notes count the public betas from the 0.6 line; `0.3.1` was a patch
+and is not counted. `0.6.6` was an internal bump and was never published.
+
+| Version | Public beta | Status |
+|---|---:|---|
+| 0.6 | 6 | published |
+| 0.6.1 | 7 | published |
+| 0.6.2 | 8 | published |
+| 0.6.3 | 9 | published |
+| 0.6.4 | 10 | published |
+| 0.6.5 | 11 | published |
+| 0.6.6 | — | internal, not published; do not backfill |
+| 0.6.7 | 12 | published |
+| 0.6.8 | 13 | published |
+
+Next: `0.6.9` = 14.
+
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
 - `README.md`: what it does, why stock apps report wrong wattage, screenshots,
