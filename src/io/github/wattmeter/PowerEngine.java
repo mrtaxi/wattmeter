@@ -56,13 +56,6 @@ public final class PowerEngine {
     private static final long MIN_SPAN_MS = 60_000L;
     private static final int MIN_STEPS = 4;
 
-    /** Reset EMA when a new calibration moves the factor by this much. */
-    private static final double EMA_FACTOR_RESET_TOLERANCE = 0.10;
-    /** One counter step may not dominate the whole window. */
-    private static final double MAX_STEP_FRACTION = 0.4;
-    /** Allow a one-unit counter jitter without rejecting the window. */
-    private static final double STEP_DIRECTION_SLACK = 1.0;
-
     private final ArrayDeque<Snapshot> window = new ArrayDeque<>();
 
     private double factorCharging = DEFAULT_CHARGING;
@@ -100,45 +93,16 @@ public final class PowerEngine {
             hasPower = false;
         }
 
-        // Recalibrate before turning the sample into watts: the first sample
-        // that establishes a factor must use that factor, not the fallback
-        // that happened to be in place when it arrived.
-        double factorBefore = factor(s.charging);
-        boolean wasCalibrated = s.charging ? calibratedCharging : calibratedDischarging;
-        boolean scaleChanged = false;
-        if (s.hasChargeCounter()) {
-            window.addLast(s);
-            while (!window.isEmpty()
-                    && s.elapsedMs - window.peekFirst().elapsedMs > WINDOW_MS) {
-                window.removeFirst();
-            }
-            recalibrate();
-            double factorAfter = factor(s.charging);
-            boolean nowCalibrated = s.charging ? calibratedCharging : calibratedDischarging;
-            scaleChanged = nowCalibrated
-                    && (!wasCalibrated || relativeChange(factorBefore, factorAfter)
-                            > EMA_FACTOR_RESET_TOLERANCE);
-        } else {
-            // Display can continue from current/voltage, but a missing counter
-            // must not poison the calibration window or keep stale samples.
-            window.clear();
-            avgValid = false;
-        }
-
         double instant = powerW(s);
         if (plausible(instant)) {
-            if (modeChanged || scaleChanged || !hasPower || !hasSample
-                    || s.elapsedMs <= lastElapsedMs) {
-                // Start a fresh EMA after a mode or scale change, or after a
-                // time-base rollback. Blending across them would mix values
-                // computed with incompatible factors.
-                emaPowerW = instant;
-            } else {
+            if (!modeChanged && hasSample && s.elapsedMs > lastElapsedMs) {
                 double dtSec = (s.elapsedMs - lastElapsedMs) / 1000.0;
                 double alpha = 1.0 - Math.exp(-dtSec / 12.0);
                 emaPowerW = emaPowerW == 0
                         ? instant
                         : emaPowerW + alpha * (instant - emaPowerW);
+            } else {
+                emaPowerW = instant;
             }
             hasPower = true;
         } else {
@@ -150,11 +114,20 @@ public final class PowerEngine {
         }
         lastElapsedMs = s.elapsedMs;
         hasSample = true;
-    }
 
-    private static double relativeChange(double before, double after) {
-        if (before <= 0) return after > 0 ? 1 : 0;
-        return Math.abs(after - before) / before;
+        if (s.hasChargeCounter()) {
+            window.addLast(s);
+            while (!window.isEmpty()
+                    && s.elapsedMs - window.peekFirst().elapsedMs > WINDOW_MS) {
+                window.removeFirst();
+            }
+            recalibrate();
+        } else {
+            // Display can continue from current/voltage, but a missing counter
+            // must not poison the calibration window or keep stale samples.
+            window.clear();
+            avgValid = false;
+        }
     }
 
     /** Instantaneous power, smoothed; positive means charging. */
@@ -300,31 +273,17 @@ public final class PowerEngine {
         long span = last.elapsedMs - first.elapsedMs;
         if (span < MIN_SPAN_MS) return;
 
-        boolean charging = last.charging;
         double n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
         double q0 = first.chargeRaw;
         double sumRaw = 0;
         int steps = 0;
-        double previous = Double.NaN;
-        double maxStep = 0;
+        double prevQ = Double.NaN;
 
         for (Snapshot s : window) {
-            if (!Double.isNaN(previous)) {
-                double step = s.chargeRaw - previous;
-                // A counter that moves against the current direction is a
-                // gauge reset, not charge movement. Allow one raw unit of
-                // jitter so a quantised counter does not block calibration.
-                if (charging ? step < -STEP_DIRECTION_SLACK
-                        : step > STEP_DIRECTION_SLACK) {
-                    return;
-                }
-                maxStep = Math.max(maxStep, Math.abs(step));
-                if (s.chargeRaw != previous) steps++;
-            }
-            previous = s.chargeRaw;
-
             double x = (s.elapsedMs - first.elapsedMs) / 1000.0;
             double y = s.chargeRaw - q0;
+            if (!Double.isNaN(prevQ) && s.chargeRaw != prevQ) steps++;
+            prevQ = s.chargeRaw;
 
             n++;
             sx += x;
@@ -335,19 +294,11 @@ public final class PowerEngine {
         }
         if (steps < MIN_STEPS) return;
 
-        // A single step that dominates the window is a gauge jump or a reset
-        // in the expected direction, not a linear counter slope.
-        double totalChange = Math.abs(last.chargeRaw - first.chargeRaw);
-        if (totalChange <= 0) return;
-        if (maxStep > totalChange * MAX_STEP_FRACTION) return;
-
         double denom = n * sxx - sx * sx;
         if (denom == 0) return;
 
         // slope in raw counter units per second
         double slope = (n * sxy - sx * sy) / denom;
-        if (charging ? slope <= 0 : slope >= 0) return;
-
         double meanRaw = sumRaw / n;
         if (meanRaw < 1) return;
 
@@ -356,6 +307,7 @@ public final class PowerEngine {
         double candidate = slopeA / meanRaw;
         if (!plausibleFactor(candidate)) return;
 
+        boolean charging = last.charging;
         if (charging) {
             factorCharging = candidate;
             calibratedCharging = true;

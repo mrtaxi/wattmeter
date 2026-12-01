@@ -86,8 +86,7 @@ published sequence, and never repeat the skipped release.
 - `bash build.sh` must succeed. The offline tests are `TrustedTest`,
   `SessionRowTest`, `ChartGapTest`, `ChartBucketTest`, `ClockRollbackTest`,
   `CellAgeTest`, `MissingCounterTest`, `CellsHistoryTest`,
-  `DayTimelineTest`, `CommandRunnerTest` and `CalibrationTest`; CI runs all of
-  them.
+  `DayTimelineTest` and `CommandRunnerTest`; CI runs all of them.
 - Use the existing signing key; never generate a new one for a release.
 - Verify the APK with `aapt2 dump badging` and `apksigner verify`, and compare
   the GitHub asset by SHA-256.

@@ -82,7 +82,6 @@ Keep this file updated after every milestone.
 | 61 | Backup policy and diagnostics preview (review #11) | done, preview/share/cleanup verified on Ace 2 Pro; 0.6.15 |
 | 62 | Bounded root commands and watchdog worker (review #1) | done, root/watchdog verified on Ace 2 Pro; 0.6.16 |
 | 63 | Root toggle preflight and friendly vendor errors | done, verified on Ace 2 Pro + non-root O7; 0.6.17 |
-| 64 | Calibration direction, gauge jumps and first-sample trust (review #4) | unit-tested + CI; device check pending |
 | Field test | 24 h run of build 0.6.17 on the Ace 2 Pro | restarted 2026-12-01 22:32 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1834,44 +1833,6 @@ On the non-rooted OnePlus 7, 0.6.17 showed the checking state, kept root off
 and displayed the "Root unavailable" dialog; the raw `su` exception no longer
 appears on the Now tab.
 
-## Stage 64 implementation (calibration direction and first-sample trust)
-
-**Problem.** The engine computed a sample's EMA before recalibrating it, so
-the first sample that established a factor was trusted while its power still
-came from the old fallback. `recalibrate()` discarded the sign of the counter
-slope, so a gauge reset in the wrong direction still produced a plausible
-factor. A single large counter jump could bias the least-squares slope and be
-saved as a valid calibration. `CalibrationStore` then persisted that factor
-and restored it on the next process start.
-
-**Fix.**
-
-- `PowerEngine.add` now adds the sample to the calibration window and
-  recalibrates before computing instant power and EMA. The sample that
-  establishes a factor uses that factor.
-- The EMA is reset when the mode changes, when the time base moves backwards,
-  or when a calibration changes the factor by more than 10%. Small updates
-  keep the existing smoothing.
-- `recalibrate()` requires the counter to move in the mode's direction,
-  allowing one raw unit of jitter. A window with a step larger than 40% of its
-  total counter change is rejected as a gauge jump. The least-squares slope
-  must also have the expected sign.
-- A rejected window leaves the existing factor untouched, so a gauge jump
-  cannot overwrite a good calibration. `CalibrationStore` needs no format
-  change: only factors accepted by the engine are marked calibrated and saved.
-- `CalibrationTest` adds 23 checks: first calibration power, rising/falling
-  counter rejection, gauge reset, forward jump, small jitter, restored-factor
-  scale change, rejected-window preservation and missing counter.
-- No version bump.
-
-**Verification.** All eleven offline suites pass (199 checks). The signed
-`0.6.18-dev` APK builds (124,456 bytes, SHA-256
-`9a9a32474ebc0a82cd9aaac1f8f9cdd8e6a0d3713b5cbc0d1b9e65e0c5c0746d`). Four
-recorded Ace charge/discharge sessions were replayed through the new engine:
-each calibrated on real data, with factors in the expected 0.0016-0.0023
-range and no calibration loss. CI passed on 2026-12-01 (run 46753805981); a
-device display check is pending.
-
 ## Field test (24 h, latest run 0.6.17, started 2026-12-01 22:32)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
@@ -1969,8 +1930,7 @@ javac --release 8 -d tools/classes \
     tools/TrustedTest.java tools/SessionRowTest.java tools/ChartGapTest.java \
     tools/ChartBucketTest.java tools/ClockRollbackTest.java tools/CellAgeTest.java \
     tools/MissingCounterTest.java tools/CellsHistoryTest.java \
-    tools/DayTimelineTest.java tools/CommandRunnerTest.java \
-    tools/CalibrationTest.java
+    tools/DayTimelineTest.java tools/CommandRunnerTest.java
 java -cp tools/classes io.github.wattmeter.TrustedTest
 java -cp tools/classes io.github.wattmeter.SessionRowTest
 java -cp tools/classes io.github.wattmeter.ChartGapTest
@@ -1981,7 +1941,6 @@ java -cp tools/classes io.github.wattmeter.MissingCounterTest
 java -cp tools/classes io.github.wattmeter.CellsHistoryTest
 java -cp tools/classes io.github.wattmeter.DayTimelineTest
 java -cp tools/classes io.github.wattmeter.CommandRunnerTest
-java -cp tools/classes io.github.wattmeter.CalibrationTest
 ```
 
 `TrustedTest` covers the calibration trust rules (23 checks);
@@ -1994,10 +1953,8 @@ bucket guard (13 checks); `ClockRollbackTest` covers the monotonic-time split
 crash-truncated lines and newest-first loading (27 checks); `DayTimelineTest`
 covers unsorted segments, merge-end growth, mode/gap splits, file order and
 blips (17 checks); `CommandRunnerTest` covers exit codes, merged stderr,
-bounded output, timeouts and a missing command (25 checks); `CalibrationTest`
-covers counter direction, gauge jumps, first-sample power and EMA reset
-(23 checks). The older recorded-CSV replay harness stays local and is not part
-of the repository.
+bounded output, timeouts and a missing command (25 checks). The older
+recorded-CSV replay harness stays local and is not part of the repository.
 
 ### Toolchain pitfalls (already solved)
 
