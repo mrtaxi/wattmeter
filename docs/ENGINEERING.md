@@ -1533,10 +1533,11 @@ part of the repository.
 
 Public repository: <https://github.com/mrtaxi/wattmeter>
 
-Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.8-beta1>
-(APK `wattmeter-0.6.8.apk`, 112,019 bytes, SHA-256
-`40fddc20978743292e42a9dec97f71456e42ea682a8aac9da1b492ee9cc5ef01`).
-Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.7-beta1>,
+Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.9-beta1>
+(APK `wattmeter-0.6.9.apk`, 112,019 bytes, SHA-256
+`e119bb99c94a34cb7f19a883f2e93bf709271561136e735e1121e317e172a603`).
+Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.8-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.7-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.5-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.4-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.3-beta1>,
