@@ -78,11 +78,11 @@ Keep this file updated after every milestone.
 | 57 | High-priority charging job with 2 min deadline | done, verified on Ace 2 Pro + OnePlus 7; near-instant |
 | 58 | Unsigned Android smoke build (review #12, part 1) | done, local + CI; 0.6.13 |
 | 59 | Cell history write serialization (review #9) | done, verified on Ace 2 Pro; 0.6.13 |
-| 60 | Day timeline ordering and retention serialization (review #10) | unit-tested + CI; device check pending |
-| Field test | 24 h run of build 0.6.13 on the Ace 2 Pro | restarted 2026-12-01 19:53 |
+| 60 | Day timeline ordering and retention serialization (review #10) | done, ribbon/settings verified on Ace 2 Pro; 0.6.14 |
+| Field test | 24 h run of build 0.6.14 on the Ace 2 Pro | restarted 2026-12-01 20:16 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.13.apk`, 112 KB, signed V3, package
+APK: `build/wattmeter-0.6.14.apk`, 112 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1705,13 +1705,15 @@ deletion were not serialized.
 growth, mode and gap splits, file order, blip filtering and a missing
 directory. All nine offline suites pass (151 checks); the signed development
 APK compiles. CI passed on 2026-12-01 (run 46723110640; the policy-recheck
-follow-up `b1cd037` also passed); the retention/ribbon device check is pending
-the next install.
+follow-up `b1cd037` also passed). On 0.6.14 the Charts ribbon drew the real
+24 h segments left-to-right, and Settings showed retention 30 days, 77
+sessions and 513 KB, oldest 19.11.2026. The destructive purge was not run to
+preserve session data; its lock and policy path are covered by review and CI.
 
-## Field test (24 h, latest run 0.6.13, started 2026-12-01 19:53)
+## Field test (24 h, latest run 0.6.14, started 2026-12-01 20:16)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.13 (versionCode 20); the checklist below still applies.
+current run uses 0.6.14 (versionCode 21); the checklist below still applies.
 
 Setup before the run:
 
@@ -1891,8 +1893,9 @@ and is not counted. `0.6.6` was an internal bump and was never published.
 | 0.6.11 | 16 | published |
 | 0.6.12 | 17 | published |
 | 0.6.13 | 18 | published |
+| 0.6.14 | 19 | published |
 
-Next: `0.6.14` = 19.
+Next: `0.6.15` = 20.
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
