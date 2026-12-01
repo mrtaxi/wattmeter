@@ -65,13 +65,13 @@ Keep this file updated after every milestone.
 | 44 | Root toggle as a full-width button | done, verified on Ace 2 Pro |
 | 45 | Discharge logging enabled by default | built; default code-reviewed, fresh-install check pending |
 | 46 | Chart gap threshold computed once | verified on Ace 2 Pro |
-| 47 | Chart bucket guard (time-base part 1) | verified on Ace 2 Pro; no release yet |
-| 48 | Monotonic sample time (time-base part 2) | verified on Ace 2 Pro; no release yet |
-| 49 | Stored session time normalization (time-base part 3) | verified on Ace 2 Pro; no release yet |
-| Field test | 24 h run of the 0.6.8 time-base test build | restarted 2026-12-01 14:26 |
+| 47 | Chart bucket guard (time-base part 1) | done, verified on Ace 2 Pro; 0.6.9 |
+| 48 | Monotonic sample time (time-base part 2) | done, verified on Ace 2 Pro; 0.6.9 |
+| 49 | Stored session time normalization (time-base part 3) | done, verified on Ace 2 Pro; 0.6.9 |
+| Field test | 24 h run of build 0.6.9 on the Ace 2 Pro | restarted 2026-12-01 14:30 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.8.apk`, 112 KB, signed V3, package
+APK: `build/wattmeter-0.6.9.apk`, 112 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1346,13 +1346,14 @@ and last point, so out-of-order samples could land outside the plot.
   clock change cannot crash the bar loop or draw outside the plot.
 - This is part 1 of the time-base fix. CSV throttle, engine window/EMA and the
   live buffer still use wall-clock time; parts 2 and 3 follow.
-- No version bump; the full fix will ship as one release (0.6.9).
+- Version 0.6.9 (versionCode 16), together with parts 2 and 3.
 
 **Verification.** `tools/ChartBucketTest.java` covers negative and above-range
 times, reversed bounds, zero duration, one bucket and normal mapping (13
-checks). CI runs it with the other offline suites. The full time-base test
-build (0.6.8, same versionCode) was installed on the Ace 2 Pro: charts, CSV and
-service are normal; the clock-rollback path is covered by unit tests.
+checks). CI runs it with the other offline suites. The time-base test build
+(0.6.8, same versionCode) was installed on the Ace 2 Pro: charts, CSV and
+service are normal; the clock-rollback path is covered by unit tests. It ships
+in 0.6.9 (versionCode 16).
 
 ## Stage 48 implementation (monotonic sample time)
 
@@ -1372,14 +1373,14 @@ before the series start.
 - `LiveDischarge` uses elapsed time for the chart X axis and keeps the epoch
   for merging.
 - Stored CSV/run merging still uses epoch; part 3 covers it.
-- No version bump; 0.6.9 will ship the full fix.
+- Version 0.6.9 (versionCode 16).
 
 **Verification.** `ClockRollbackTest` covers a 100 s wall-clock rollback with a
 forward elapsed window, calibration with a backwards epoch, a zero elapsed
 sample, and both constructors (12 checks). All five offline suites pass
 (23 + 16 + 12 + 13 + 12); CI runs them. The signed 0.6.8 time-base test build
-was installed on the Ace 2 Pro after the normal-session check; the 0.6.9
-release is still pending.
+was installed on the Ace 2 Pro after the normal-session check; it ships as
+0.6.9.
 
 ## Stage 49 implementation (stored session time normalization)
 
@@ -1395,20 +1396,20 @@ or out of order. `RunLoader` already sorted rows; the fallback reader did not.
 - `RunLoader` already sorted; the live merge only appends points whose epoch is
   after the last stored point, so a rollback leaves them out instead of
   producing a negative point.
-- This is part 3 of the time-base fix; no version bump. The full fix is ready
-  for one release (0.6.9) after device verification.
+- This is part 3 of the time-base fix; version 0.6.9 (versionCode 16) is the
+  single release for parts 1–3.
 - Broader run-boundary handling (High #3) remains separate.
 
 **Verification.** `SessionRowTest` adds a sort check (19 checks); the local
 `SessionStore.load` harness feeds out-of-order epochs and gets t=0,1,2; all five
 suites pass (23 + 19 + 12 + 13 + 12); CI runs them; the signed 0.6.8 time-base
 test build was installed on the Ace 2 Pro with normal charts, CSV and service.
-The clock-rollback path itself is unit/local tested; 0.6.9 is the next release.
+The clock-rollback path itself is unit/local tested; it ships in 0.6.9.
 
-## Field test (24 h, latest run 0.6.8 time-base test, started 2026-12-01 14:26)
+## Field test (24 h, latest run 0.6.9, started 2026-12-01 14:30)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses the 0.6.8 time-base test build (versionCode 15); the checklist below still applies.
+current run uses 0.6.9 (versionCode 16); the checklist below still applies.
 
 Setup before the run:
 
@@ -1565,8 +1566,9 @@ and is not counted. `0.6.6` was an internal bump and was never published.
 | 0.6.6 | — | internal, not published; do not backfill |
 | 0.6.7 | 12 | published |
 | 0.6.8 | 13 | published |
+| 0.6.9 | 14 | published |
 
-Next: `0.6.9` = 14.
+Next: `0.6.10` = 15.
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.

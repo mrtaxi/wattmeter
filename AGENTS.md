@@ -49,7 +49,8 @@ Current published beta sequence:
 - `0.6.5` = 11th public beta
 - `0.6.7` = 12th (0.6.6 was bumped but never published; do not backfill it)
 - `0.6.8` = 13th
-- next `0.6.9` = 14th
+- `0.6.9` = 14th
+- next `0.6.10` = 15th
 
 The 0.6.7 and 0.6.8 release notes were corrected to "Twelfth" and
 "Thirteenth" on 2026-12-01. Keep new release notes consistent with this
