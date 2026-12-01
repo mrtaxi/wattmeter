@@ -68,16 +68,16 @@ Keep this file updated after every milestone.
 | 47 | Chart bucket guard (time-base part 1) | done, verified on Ace 2 Pro; 0.6.9 |
 | 48 | Monotonic sample time (time-base part 2) | done, verified on Ace 2 Pro; 0.6.9 |
 | 49 | Stored session time normalization (time-base part 3) | done, verified on Ace 2 Pro; 0.6.9 |
-| 50 | Cell sample age (review #7) | verified on Ace 2 Pro; no release yet |
-| 51 | Diagnostics respects root OFF | verified on Ace 2 Pro; no release yet |
-| 52 | Session row validation | verified on Ace 2 Pro; no release yet |
-| 53 | SessionLog naming and failure handling | verified on Ace 2 Pro; no release yet |
-| 54 | Display without charge counter | done, unit-tested; no release yet |
-| 55 | Charging job and direct boot start | verified on Ace 2 Pro; OnePlus 7/boot pending |
-| Field test | 24 h run of the 0.6.9 review test build | restarted 2026-12-01 17:04 |
+| 50 | Cell sample age (review #7) | done, verified on Ace 2 Pro; 0.6.10 |
+| 51 | Diagnostics respects root OFF | done, verified on Ace 2 Pro; 0.6.10 |
+| 52 | Session row validation | done, verified on Ace 2 Pro; 0.6.10 |
+| 53 | SessionLog naming and failure handling | done, verified on Ace 2 Pro; 0.6.10 |
+| 54 | Display without charge counter | done, unit-tested; 0.6.10 |
+| 55 | Charging job and direct boot start | done, verified on Ace 2 Pro; OnePlus 7/boot check pending |
+| Field test | 24 h run of build 0.6.10 on the Ace 2 Pro | restarted 2026-12-01 17:10 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.9.apk`, 112 KB, signed V3, package
+APK: `build/wattmeter-0.6.10.apk`, 112 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1431,7 +1431,7 @@ and the saved `sampleMs` became `now`; an old dmesg sample looked fresh.
   cellsTs)`, independent of line order.
 - If the age is unknown, `sampleMs` is 0 rather than `now`, so the card does
   not claim a fresh sample.
-- No version bump; review #7, next release 0.6.10.
+- Shipped in 0.6.10 (versionCode 17).
 
 **Verification.** `CellAgeTest` covers valid, fractional, missing-uptime,
 missing-timestamp, future and zero age, plus padded/unpadded dmesg timestamps
@@ -1453,7 +1453,7 @@ still triggered `su` and collected vendor values.
 - With root off it writes `root.su_available=not checked (root off)` and does
   not touch `su`. Autostart and watchdog settings are unchanged; service-side
   root polling remains part of the broader root-state work (#8).
-- No version bump; next release 0.6.10.
+- Shipped in 0.6.10 (versionCode 17).
 
 **Verification.** On the Ace 2 Pro test build, exporting with root OFF produced
 `root.app_enabled=false`, `root.su_available=not checked (root off)` and no
@@ -1475,7 +1475,7 @@ power were not validated either.
 - New rows require the trusted flag to be exactly 0/1, both flags 0/1, SOC
   0–100, epoch > 0 and finite power. Malformed rows return null and are
   skipped; old ten-column rows keep their trusted default.
-- No version bump; next release 0.6.10.
+- Shipped in 0.6.10 (versionCode 17).
 
 **Verification.** `SessionRowTest` covers legacy/new headers, empty trusted,
 bad charging/plugged flags, bad SOC, NaN power, sorting and the existing CSV
@@ -1498,7 +1498,7 @@ Write/flush failures were swallowed while the handle stayed open.
   closes the handle, clears the active marker and lets `MonitorService` open a
   fresh session on the next sample.
 - Stop clears the handle first and attempts close even after a failed flush.
-- No version bump; next 0.6.10.
+- Shipped in 0.6.10 (versionCode 17).
 
 **Verification.** On the Ace 2 Pro test build the new session was
 `session-20261201-150906-527.csv` with exactly one header; charts and CSV
@@ -1519,7 +1519,7 @@ from current and voltage stayed hidden.
   counter clears the window and the average, so stale samples cannot
   calibrate later.
 - The CSV keeps the raw `Integer.MIN_VALUE` sentinel; the format is unchanged.
-- No version bump; next release 0.6.10.
+- Shipped in 0.6.10 (versionCode 17).
 
 **Verification.** `MissingCounterTest` covers display without a counter, the
 trusted default, an empty calibration window, a counter sample after a
@@ -1549,7 +1549,7 @@ idle, cable plugged) left the service stopped. Boot is different:
   `BOOT_COMPLETED` exemption), then a root fallback, then the notification
   prompt.
 - `PowerReceiver` remains the foreground/recent best-effort path.
-- No version bump; next release 0.6.10.
+- Shipped in 0.6.10 (versionCode 17).
 
 **Verification.** On the Ace 2 Pro the job appeared in `dumpsys jobscheduler`
 as job 1002 with `CHARGING` and `PERSISTED`. After Stop and a simulated AC
@@ -1557,10 +1557,10 @@ connection the service started, the monitor notification (id 1) appeared,
 `last_service_start` updated and `last_watchdog` stayed unchanged. The
 OnePlus 7 API 29 and reboot checks are pending the 0.6.10 install.
 
-## Field test (24 h, latest run 0.6.9 review test, started 2026-12-01 17:04)
+## Field test (24 h, latest run 0.6.10, started 2026-12-01 17:10)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses the 0.6.9 review test build (versionCode 16); the checklist below still applies.
+current run uses 0.6.10 (versionCode 17); the checklist below still applies.
 
 Setup before the run:
 
@@ -1724,8 +1724,9 @@ and is not counted. `0.6.6` was an internal bump and was never published.
 | 0.6.7 | 12 | published |
 | 0.6.8 | 13 | published |
 | 0.6.9 | 14 | published |
+| 0.6.10 | 15 | published |
 
-Next: `0.6.10` = 15.
+Next: `0.6.11` = 16.
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
