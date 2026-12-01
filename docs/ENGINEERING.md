@@ -1787,8 +1787,9 @@ accepted output with any exit code.
 over-cap output, nonzero exit, a missing command and a command that outlives
 its timeout. The signed `0.6.16-dev` APK builds (120,360 bytes, SHA-256
 `c3d733e2fe623c8b49494e68f39969f5495f8414041aeb5b91056505de0f9829`).
-CI passed on 2026-12-01 (run 46742353695; the interrupt-preserving follow-up
-`6796b1e` also passed in run 46742657071); the device check is pending.
+CI passed on 2026-12-01 (runs 46742353695, 46742657071 and 46743074451,
+including the interrupt and monotonic-deadline follow-ups); the device check
+is pending.
 
 ## Field test (24 h, latest run 0.6.15, started 2026-12-01 21:05)
 
