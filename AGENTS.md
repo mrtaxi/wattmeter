@@ -51,9 +51,9 @@ Current published beta sequence:
 - `0.6.8` = 13th
 - next `0.6.9` = 14th
 
-The 0.6.7 release body says "Ninth" and 0.6.8 says "Tenth"; both are wrong
-against this sequence. Fix release bodies when editing them, and never repeat
-the skipped release.
+The 0.6.7 and 0.6.8 release notes were corrected to "Twelfth" and
+"Thirteenth" on 2026-12-01. Keep new release notes consistent with this
+published sequence, and never repeat the skipped release.
 
 ## Commit rules
 
