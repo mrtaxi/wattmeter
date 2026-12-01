@@ -41,6 +41,7 @@ final class RootReader {
         int chargeType = -1;
         String logHead;
         String logContent;
+        String cellsLine;
         long ageSec = -1;
         double uptimeSec = -1;
         double cellsTs = -1;
@@ -106,7 +107,10 @@ final class RootReader {
                 case "bus": v.busMv = n / 1000; break;
                 case "charger": v.chargerMv = n; break;
                 case "uptime": v.uptimeSec = parseDouble(val); break;
-                case "cells": parseCells(v, val); break;
+                case "cells":
+                    v.cellsLine = val;
+                    parseCells(v, val);
+                    break;
                 case "bcc": parseBcc(v, val); break;
                 case "rm": v.rmMah = n; break;
                 case "log_head": v.logHead = val; break;
@@ -158,8 +162,10 @@ final class RootReader {
     }
 
     /**
-     * Raw battery/charger files for a support report. Deliberately avoids
-     * uevent files, which may contain a battery serial number.
+     * Raw battery/charger files from an allowlist for a support report.
+     * Deliberately avoids uevent and dmesg, which may contain a battery serial
+     * number. The optional raw dmesg line is exposed separately as
+     * {@link Vendor#cellsLine}.
      */
     static String rawDiagnostics() {
         String script = ""
@@ -175,10 +181,7 @@ final class RootReader {
                 + "echo '[oplus]';"
                 + "for f in battery_soh battery_fcc design_capacity battery_cc voocchg_ing; do "
                 + "printf '%s=' \"$f\";"
-                + "cat " + OP + "/battery/$f 2>/dev/null || echo n/a; done;"
-                + "echo '[dmesg]';"
-                + "dmesg 2>/dev/null"
-                + " | grep 'bq28z610_get_battery_bcc_parameters' | tail -1;";
+                + "cat " + OP + "/battery/$f 2>/dev/null || echo n/a; done;";
         try {
             return String.join("\n", exec(script));
         } catch (Exception e) {

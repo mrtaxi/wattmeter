@@ -158,7 +158,12 @@
     <string name="diagnostics_collecting">Собираю диагностику…</string>
     <string name="diagnostics_failed">Не удалось создать файл диагностики</string>
     <string name="diagnostics_subject">Диагностика Wattmeter</string>
-    <string name="diagnostics_hint">Приложите этот файл к issue о поддержке устройства. В нём модель, сборка, значения батареи и настройки; без серийников; данные сессий — только сводка и строки-выбросы.</string>
+    <string name="diagnostics_hint">Приложите этот файл к issue о поддержке устройства. В нём модель, сборка, значения батареи и настройки; проверьте превью и удалите идентификаторы перед отправкой. Данные сессий — только сводка и строки-выбросы.</string>
+    <string name="diagnostics_preview_title">Превью диагностики</string>
+    <string name="diagnostics_preview_message">Проверьте текст ниже и удалите серийный номер или другой идентификатор перед отправкой.</string>
+    <string name="diagnostics_include_raw">Включить сырой vendor dmesg (может содержать идентификаторы)</string>
+    <string name="diagnostics_confirm">Подтверждаю: в тексте нет серийного номера или другого идентификатора</string>
+    <string name="diagnostics_share">Поделиться</string>
     <string name="history_no_root">История здоровья требует root. SOH, реальная ёмкость, qmax и циклы берутся из вендорного драйвера батареи.</string>
     <string name="history_waiting_root">Вендорных замеров пока нет. Приложение читает их при зарядке; проверьте, что root-доступ выдан.</string>
     <string name="label_remaining">остаток</string>

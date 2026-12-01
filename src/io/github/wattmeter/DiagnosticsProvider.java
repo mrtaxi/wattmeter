@@ -36,7 +36,7 @@ public class DiagnosticsProvider extends ContentProvider {
         }
         Context c = getContext();
         if (c == null) throw new FileNotFoundException("no context");
-        File f = new File(new File(c.getFilesDir(), "diagnostics"), name);
+        File f = new File(new File(c.getNoBackupFilesDir(), "diagnostics"), name);
         if (!f.isFile()) throw new FileNotFoundException(name);
         return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
     }

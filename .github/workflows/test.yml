@@ -133,3 +133,10 @@ jobs:
               sys.exit(f"badging mismatch: got {got}, expected {expected}")
           print(f"badging ok: {name} {version} ({code})")
           PY
+          manifest="$(aapt2 dump xmltree --file AndroidManifest.xml "$apk")"
+          grep -q 'allowBackup.*=false' <<< "$manifest"
+          grep -q 'fullBackupContent' <<< "$manifest"
+          grep -q 'dataExtractionRules' <<< "$manifest"
+          grep -q 'res/xml/backup_rules.xml' <<< "$listing"
+          grep -q 'res/xml/data_extraction_rules.xml' <<< "$listing"
+          echo "backup policy ok"

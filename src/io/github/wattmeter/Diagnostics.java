@@ -17,22 +17,32 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Builds a sanitized diagnostics report for device-support requests.
+ * Builds an allowlisted diagnostics report for device-support requests.
  * It contains device/build strings, public battery values, optional vendor
- * values, engine calibration state and app settings. It never includes serial
- * numbers, IMEI, Android ID or MAC addresses; session data is limited to a
- * summary, the maximum-power row and a few outliers.
+ * values, engine calibration state and app settings. Session data is limited
+ * to a summary, the maximum-power row and a few outliers. The activity shows
+ * an editable preview; raw vendor dmesg is optional and off by default.
  */
 final class Diagnostics {
+
+    static final class Report {
+        final String text;
+        final String rawDmesg;
+
+        Report(String text, String rawDmesg) {
+            this.text = text;
+            this.rawDmesg = rawDmesg;
+        }
+    }
 
     private Diagnostics() {
     }
 
-    static String build(Context c) {
+    static Report build(Context c) {
         StringBuilder sb = new StringBuilder(4096);
         SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US);
         sb.append("Wattmeter diagnostics\n");
-        sb.append("# no serial numbers, IMEI, Android ID or MAC; sessions are summarized\n");
+        sb.append("# allowlisted fields; review the preview before sharing\n");
         sb.append("generated=").append(iso.format(new Date())).append('\n');
 
         try {
@@ -79,12 +89,16 @@ final class Diagnostics {
             if (counter > 0) append(sb, "battery.remaining_mah", counter / 1000);
         }
 
+        RootReader.Vendor vendor = null;
         boolean rootEnabled = Prefs.rootEnabled(c);
         sb.append("root.app_enabled=").append(rootEnabled).append('\n');
         if (rootEnabled) {
             boolean root = RootReader.canRoot();
             sb.append("root.su_available=").append(root).append('\n');
-            if (root) appendVendor(sb);
+            if (root) {
+                vendor = RootReader.read();
+                appendVendor(sb, vendor);
+            }
         } else {
             // Do not touch su when the user has the vendor reader switched off.
             sb.append("root.su_available=not checked (root off)\n");
@@ -135,11 +149,10 @@ final class Diagnostics {
 
         sb.append("\n[service]\n");
         sb.append("alive=").append(MonitorService.alive).append('\n');
-        return sb.toString();
+        return new Report(sb.toString(), vendor == null ? null : vendor.cellsLine);
     }
 
-    private static void appendVendor(StringBuilder sb) {
-        RootReader.Vendor v = RootReader.read();
+    private static void appendVendor(StringBuilder sb, RootReader.Vendor v) {
         sb.append("\n[vendor]\n");
         sb.append("ok=").append(v.ok).append('\n');
         append(sb, "soh", v.soh);
@@ -166,19 +179,52 @@ final class Diagnostics {
         sb.append('\n').append(RootReader.rawDiagnostics()).append('\n');
     }
 
+    private static final Object FILE_LOCK = new Object();
+    private static final long REPORT_TTL_MS = 24L * 3600_000L;
+
     static File write(Context c, String text) {
-        File dir = new File(c.getFilesDir(), "diagnostics");
-        if (!dir.exists() && !dir.mkdirs()) return null;
-        String name = "wattmeter-diagnostics-"
-                + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date())
-                + ".txt";
-        File f = new File(dir, name);
-        try (FileWriter w = new FileWriter(f)) {
-            w.write(text);
-        } catch (Exception e) {
-            return null;
+        synchronized (FILE_LOCK) {
+            cleanupLocked(c);
+            File dir = new File(c.getNoBackupFilesDir(), "diagnostics");
+            if (!dir.exists() && !dir.mkdirs()) return null;
+            String name = "wattmeter-diagnostics-"
+                    + new SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.US)
+                            .format(new Date())
+                    + ".txt";
+            File f = new File(dir, name);
+            try (FileWriter w = new FileWriter(f)) {
+                w.write(text);
+            } catch (Exception e) {
+                return null;
+            }
+            return f;
         }
-        return f;
+    }
+
+    /** Removes legacy reports and reports older than one day. */
+    static void cleanup(Context c) {
+        synchronized (FILE_LOCK) {
+            cleanupLocked(c);
+        }
+    }
+
+    private static void cleanupLocked(Context c) {
+        deleteFiles(new File(c.getFilesDir(), "diagnostics"));
+        File dir = new File(c.getNoBackupFilesDir(), "diagnostics");
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        long cutoff = System.currentTimeMillis() - REPORT_TTL_MS;
+        for (File f : files) {
+            if (f.isFile() && f.lastModified() < cutoff) f.delete();
+        }
+    }
+
+    private static void deleteFiles(File dir) {
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            if (f.isFile()) f.delete();
+        }
     }
 
     private static void append(StringBuilder sb, String key, long value) {

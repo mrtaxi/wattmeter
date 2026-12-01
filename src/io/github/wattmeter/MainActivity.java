@@ -21,9 +21,12 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
@@ -142,6 +145,12 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         Notify.ensureChannel(this);
         WatchdogJob.ensure(this);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                Diagnostics.cleanup(getApplicationContext());
+            }
+        }, "diagnostics-cleanup").start();
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -1181,8 +1190,134 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                final File f = Diagnostics.write(MainActivity.this,
-                        Diagnostics.build(MainActivity.this));
+                try {
+                    final Diagnostics.Report report = Diagnostics.build(MainActivity.this);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            showDiagnosticsPreview(report);
+                        }
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            Toast.makeText(MainActivity.this,
+                                    R.string.diagnostics_failed, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            }
+        }, "diagnostics").start();
+    }
+
+    private void showDiagnosticsPreview(final Diagnostics.Report report) {
+        final EditText preview = new EditText(this);
+        preview.setText(report.text);
+        preview.setTypeface(Typeface.MONOSPACE);
+        preview.setTextSize(11f);
+        preview.setGravity(Gravity.TOP | Gravity.START);
+        preview.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        preview.setMinLines(8);
+        preview.setMaxLines(16);
+        preview.setVerticalScrollBarEnabled(true);
+        preview.setHorizontallyScrolling(false);
+        preview.setPadding(dp(8), dp(8), dp(8), dp(8));
+
+        final CheckBox raw = new CheckBox(this);
+        raw.setText(R.string.diagnostics_include_raw);
+        raw.setEnabled(report.rawDmesg != null && !report.rawDmesg.isEmpty());
+
+        final CheckBox confirm = new CheckBox(this);
+        confirm.setText(R.string.diagnostics_confirm);
+        confirm.setTextSize(12f);
+
+        final LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(4), dp(16), 0);
+        box.addView(preview);
+        box.addView(raw);
+        box.addView(confirm);
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.diagnostics_preview_title)
+                .setMessage(R.string.diagnostics_preview_message)
+                .setView(box)
+                .setPositiveButton(R.string.diagnostics_share, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+
+        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(DialogInterface d) {
+                if (dialog.getWindow() != null) {
+                    dialog.getWindow().setSoftInputMode(
+                            WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
+                }
+                final Button share = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                share.setEnabled(false);
+                final boolean[] updating = {false};
+
+                confirm.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton b, boolean checked) {
+                        share.setEnabled(checked);
+                    }
+                });
+
+                raw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton b, boolean checked) {
+                        updating[0] = true;
+                        preview.setText(checked
+                                ? report.text + "\n[dmesg]\n" + report.rawDmesg + "\n"
+                                : report.text);
+                        updating[0] = false;
+                        confirm.setChecked(false);
+                        share.setEnabled(false);
+                    }
+                });
+
+                preview.addTextChangedListener(new TextWatcher() {
+                    @Override
+                    public void beforeTextChanged(CharSequence s, int start,
+                                                  int count, int after) {
+                    }
+
+                    @Override
+                    public void onTextChanged(CharSequence s, int start,
+                                              int before, int count) {
+                    }
+
+                    @Override
+                    public void afterTextChanged(Editable s) {
+                        if (!updating[0]) {
+                            confirm.setChecked(false);
+                            share.setEnabled(false);
+                        }
+                    }
+                });
+
+                share.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        final String text = preview.getText().toString();
+                        dialog.dismiss();
+                        writeAndShareDiagnostics(text);
+                    }
+                });
+            }
+        });
+        dialog.show();
+    }
+
+    private void writeAndShareDiagnostics(final String text) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final File f = Diagnostics.write(MainActivity.this, text);
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
@@ -1202,7 +1337,7 @@ public class MainActivity extends Activity {
                     }
                 });
             }
-        }, "diagnostics").start();
+        }, "diagnostics-write").start();
     }
 
     private String appVersionName() {

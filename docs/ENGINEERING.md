@@ -79,6 +79,7 @@ Keep this file updated after every milestone.
 | 58 | Unsigned Android smoke build (review #12, part 1) | done, local + CI; 0.6.13 |
 | 59 | Cell history write serialization (review #9) | done, verified on Ace 2 Pro; 0.6.13 |
 | 60 | Day timeline ordering and retention serialization (review #10) | done, ribbon/settings verified on Ace 2 Pro; 0.6.14 |
+| 61 | Backup policy and diagnostics preview (review #11) | built; manifest/rules verified; device check pending |
 | Field test | 24 h run of build 0.6.14 on the Ace 2 Pro | restarted 2026-12-01 20:18 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1709,6 +1710,44 @@ follow-up `b1cd037` also passed). On 0.6.14 the Charts ribbon drew the real
 24 h segments left-to-right, and Settings showed retention 30 days, 77
 sessions and 513 KB, oldest 19.11.2026. The destructive purge was not run to
 preserve session data; its lock and policy path are covered by review and CI.
+
+## Stage 61 implementation (backup policy and diagnostics preview)
+
+**Problem.** Auto Backup was enabled implicitly: it could upload and restore
+`settings.xml` (including the device-specific calibration factors), session
+CSVs, cell history and diagnostics reports. On Android 12+ some vendors can
+keep device-to-device transfer enabled even when `allowBackup` is false. The
+diagnostics report appended a raw vendor `dmesg` line, wrote reports into
+backed-up `files/`, never cleaned them and opened the share sheet without a
+preview; the "no serial numbers" promise was not defensible for a free-form
+vendor log.
+
+**Fix.**
+
+- The manifest sets `allowBackup="false"` and points to `backup_rules.xml` and
+  `data_extraction_rules.xml`. Both exclude every private domain from cloud
+  backup and device-to-device transfer.
+- The default diagnostics report no longer contains raw `dmesg`; only the
+  allowlisted sysfs files and parsed vendor values remain. The raw line is
+  available as an explicit option from `RootReader.Vendor.cellsLine`.
+- The report is shown in an editable preview. A raw-dmesg checkbox appends the
+  vendor line on request, and Share stays disabled until the user confirms the
+  final text contains no identifier. Any edit resets the confirmation.
+- Reports are written to `getNoBackupFilesDir()/diagnostics`, the filename has
+  millisecond precision, legacy `files/diagnostics` reports are removed and
+  no-backup reports older than one day are pruned. `DiagnosticsProvider` reads
+  from the new directory; both providers remain closed and read-only.
+- README and the three diagnostics hint strings now describe the preview and
+  no longer promise that a raw vendor log cannot contain a serial.
+- No version bump.
+
+**Verification.** All nine offline suites pass (151 checks); the signed
+`0.6.15-dev` APK builds (120,360 bytes, SHA-256
+`21f6d264cedd0a22851079e8451f0d1c5f1242a2425f139048685b2d4eda6686`).
+`aapt2 dump xmltree` shows `allowBackup=false`,
+`fullBackupContent` and `dataExtractionRules`; the Android smoke job now checks
+those attributes and the two XML resources. The preview, cancel/share flow,
+report without raw dmesg and legacy cleanup are pending a device install.
 
 ## Field test (24 h, latest run 0.6.14, started 2026-12-01 20:18)
 

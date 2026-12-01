@@ -67,8 +67,10 @@ your phone added.
 - foreground service with a notification, a JobScheduler watchdog, boot
   restore and start-on-charger;
 - English, Russian and Ukrainian UI; Android 13+ per-app language picker;
-- a sanitized diagnostics export for device-support requests;
-- no `INTERNET` permission: all data stays on the device.
+- an allowlisted diagnostics export with an editable preview for
+  device-support requests;
+- no `INTERNET` permission; Auto Backup and device-to-device transfer are
+  disabled, so app data stays on the device.
 
 ### Root: what works without it
 
@@ -221,10 +223,12 @@ and attach the diagnostics file. Do **not** paste a full `logcat` or a full
 - a screenshot of the Now tab and what the stock battery screen shows;
 - charger model and wattage, cable, and whether the phone is 1S or 2S.
 
-The easiest route is **Settings → Export diagnostics** in the app. It writes a
-text file with the device/build strings, public and vendor battery values and
-the app settings, without serial numbers; session data is limited to a summary and outlier rows. Attach that file
-to the issue. The commands below are a fallback.
+The easiest route is **Settings → Export diagnostics** in the app. It builds a
+report from the device/build strings, public and vendor battery values and the
+app settings, then shows an editable preview before sharing. Remove any serial
+number or other identifier from the preview; session data is limited to a
+summary and outlier rows. Attach that file to the issue. The commands below are
+a fallback.
 
 Collecting the values (run in Termux; some files need root):
 
@@ -250,9 +254,11 @@ Redact serial numbers, IMEI/MEID, Android ID, advertising ID, MAC/IP, email,
 phone number and location. Send only the files above; do not attach a full
 `dumpsys` or `logcat`.
 
-The exported file contains the same fields as the list above. Review it before
-attaching; it never includes full session contents or identifiers, but it does show
-your exact model and build.
+The app disables Android Auto Backup and device-to-device transfer. The
+diagnostics file contains only the allowlisted fields above; raw vendor `dmesg`
+is optional and off by default. Review the editable in-app preview before
+attaching and remove any identifier. The report never includes full session
+contents, but it does show your exact model and build.
 
 ## Contributing
 
