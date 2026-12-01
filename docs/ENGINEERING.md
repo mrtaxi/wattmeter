@@ -77,6 +77,7 @@ Keep this file updated after every milestone.
 | 56 | Charging job diagnostics | done, verified on Ace 2 Pro + OnePlus 7 |
 | 57 | High-priority charging job with 2 min deadline | done, verified on Ace 2 Pro + OnePlus 7; near-instant |
 | 58 | Unsigned Android smoke build (review #12, part 1) | done, local + CI |
+| 59 | Cell history write serialization (review #9) | unit-tested; real cells.csv parsed; device check pending |
 | Field test | 24 h run of build 0.6.12 on the Ace 2 Pro | restarted 2026-12-01 19:09 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1645,6 +1646,34 @@ APK with the same certificate. The `android-smoke` job passed on 2026-12-01
 smoke-build part of review #12; reproducible signing (fixed zip timestamps,
 two-build comparison) and zipalign verification are still open.
 
+## Stage 59 implementation (serialized cell history writes)
+
+**Problem.** The activity's vendor reader and the service's vendor poll both
+called `CellsHistory.record`. That method read the last row, decided whether to
+append, and migrated old files by truncating and rewriting them. Two workers
+could both append the same change, and a migration could erase a row appended
+by the other worker.
+
+**Fix.**
+
+- File parsing and appending moved to `CellsHistoryFile`, a pure Java class
+  with no Android types; `CellsHistory` is now a thin Android wrapper.
+- One static lock serializes `record` and `load`, covering both workers in the
+  app process.
+- The truncating migration was removed. Old five-column files remain readable,
+  new rows add the cycles column, and the reader accepts both layouts.
+- If a crash left the last line without a newline, the next append starts on a
+  fresh line so the truncated line stays ignored.
+- No version bump.
+
+**Verification.** `CellsHistoryTest` adds 27 checks: header and row layout,
+duplicate throttle, old five-column file compatibility, newest-first loading
+and the row limit, a crash-truncated line followed by a valid append, and six
+concurrent writers producing 240 rows with no losses or duplicates. The real
+`cells.csv` from the Ace 2 Pro (six rows, new layout) parsed correctly. CI
+compiles the Android wrapper and runs the test; the History screen check is
+pending the next install.
+
 ## Field test (24 h, latest run 0.6.12, started 2026-12-01 19:09)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
@@ -1736,9 +1765,10 @@ javac --release 8 -d tools/classes \
     src/io/github/wattmeter/ChartGap.java \
     src/io/github/wattmeter/ChartBucket.java \
     src/io/github/wattmeter/CellAge.java \
+    src/io/github/wattmeter/CellsHistoryFile.java \
     tools/TrustedTest.java tools/SessionRowTest.java tools/ChartGapTest.java \
     tools/ChartBucketTest.java tools/ClockRollbackTest.java tools/CellAgeTest.java \
-    tools/MissingCounterTest.java
+    tools/MissingCounterTest.java tools/CellsHistoryTest.java
 java -cp tools/classes io.github.wattmeter.TrustedTest
 java -cp tools/classes io.github.wattmeter.SessionRowTest
 java -cp tools/classes io.github.wattmeter.ChartGapTest
@@ -1746,6 +1776,7 @@ java -cp tools/classes io.github.wattmeter.ChartBucketTest
 java -cp tools/classes io.github.wattmeter.ClockRollbackTest
 java -cp tools/classes io.github.wattmeter.CellAgeTest
 java -cp tools/classes io.github.wattmeter.MissingCounterTest
+java -cp tools/classes io.github.wattmeter.CellsHistoryTest
 ```
 
 `TrustedTest` covers the calibration trust rules (23 checks);
@@ -1753,8 +1784,10 @@ java -cp tools/classes io.github.wattmeter.MissingCounterTest
 covers the line-break threshold (12 checks); `ChartBucketTest` covers the
 bucket guard (13 checks); `ClockRollbackTest` covers the monotonic-time split
 (12 checks); `CellAgeTest` covers the cell-sample age (9 checks);
-`MissingCounterTest` covers the counter-less display path (12 checks). The
-older recorded-CSV replay harness stays local and is not part of the repository.
+`MissingCounterTest` covers the counter-less display path (12 checks);
+`CellsHistoryTest` covers the cell-history write lock, old five-column files,
+crash-truncated lines and newest-first loading (27 checks). The older
+recorded-CSV replay harness stays local and is not part of the repository.
 
 ### Toolchain pitfalls (already solved)
 

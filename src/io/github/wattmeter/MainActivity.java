@@ -501,7 +501,7 @@ public class MainActivity extends Activity {
 
     private void renderHistory() {
         if (historyTable == null) return;
-        List<CellsHistory.Row> rows = CellsHistory.load(this, 100);
+        List<CellsHistoryFile.Row> rows = CellsHistory.load(this, 100);
         boolean empty = rows.isEmpty();
         boolean root = Prefs.rootEnabled(this);
         historyHint.setVisibility(root ? View.VISIBLE : View.GONE);

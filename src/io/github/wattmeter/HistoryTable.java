@@ -16,7 +16,7 @@ final class HistoryTable extends View {
 
     private static final float[] FRACTIONS = {0.27f, 0.12f, 0.12f, 0.13f, 0.12f, 0.10f, 0.14f};
 
-    private List<CellsHistory.Row> rows;
+    private List<CellsHistoryFile.Row> rows;
     private String[] headers;
 
     private final Paint grid = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -43,7 +43,7 @@ final class HistoryTable extends View {
         headerBg.setColor(0xFF2C2F37);
     }
 
-    void setData(List<CellsHistory.Row> rows, String[] headers) {
+    void setData(List<CellsHistoryFile.Row> rows, String[] headers) {
         this.rows = rows;
         this.headers = headers;
         requestLayout();
@@ -128,7 +128,7 @@ final class HistoryTable extends View {
         canvas.restore();
     }
 
-    private String[] rowCells(CellsHistory.Row r) {
+    private String[] rowCells(CellsHistoryFile.Row r) {
         return new String[]{
                 fmt.format(new Date(r.ms)) + " " + TimeFmt.time(getContext(), r.ms),
                 String.valueOf(r.q1),
