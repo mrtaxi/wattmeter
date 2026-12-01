@@ -82,11 +82,16 @@ Keep this file updated after every milestone.
 | 61 | Backup policy and diagnostics preview (review #11) | done, preview/share/cleanup verified on Ace 2 Pro; 0.6.15 |
 | 62 | Bounded root commands and watchdog worker (review #1) | done, root/watchdog verified on Ace 2 Pro; 0.6.16 |
 | 63 | Root toggle preflight and friendly vendor errors | done, verified on Ace 2 Pro + non-root O7; 0.6.17 |
-| Field test | 24 h run of build 0.6.17 on the Ace 2 Pro | restarted 2026-12-01 22:32 |
+| Field test | 24 h run of build 0.6.17 on the Ace 2 Pro | restarted 2026-12-01 23:50 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.6.17.apk`, 122 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
+
+Review #4 (calibration trust/EMA) was prototyped on 2026-12-01 and reverted
+before release: live tests changed the displayed calibration from the 0.6.17
+baseline. It is deferred until a controlled before/after comparison; the
+working experiment is kept outside the repository.
 
 ---
 
@@ -1833,7 +1838,7 @@ On the non-rooted OnePlus 7, 0.6.17 showed the checking state, kept root off
 and displayed the "Root unavailable" dialog; the raw `su` exception no longer
 appears on the Now tab.
 
-## Field test (24 h, latest run 0.6.17, started 2026-12-01 22:32)
+## Field test (24 h, latest run 0.6.17, started 2026-12-01 23:50)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
 current run uses 0.6.17 (versionCode 24); the checklist below still applies.
