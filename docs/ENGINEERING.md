@@ -76,7 +76,7 @@ Keep this file updated after every milestone.
 | 55 | Charging job and direct boot start | done, verified on Ace 2 Pro + OnePlus 7 |
 | 56 | Charging job diagnostics | done, verified on Ace 2 Pro + OnePlus 7 |
 | 57 | High-priority charging job with 2 min deadline | done, verified on Ace 2 Pro + OnePlus 7; near-instant |
-| 58 | Unsigned Android smoke build (review #12, part 1) | local verified; CI pending |
+| 58 | Unsigned Android smoke build (review #12, part 1) | done, local + CI |
 | Field test | 24 h run of build 0.6.12 on the Ace 2 Pro | restarted 2026-12-01 19:09 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1640,9 +1640,10 @@ without exposing a release secret.
 **Verification.** Locally, `SKIP_SIGN=1 bash build.sh` produced a 101 KB
 unsigned APK with `classes.dex`, no signature block, and badging
 `io.github.wattmeter 0.6.12 (19)`; the signed path still produced a V3-signed
-APK with the same certificate. The CI job is the remaining check. This closes
-the unsigned smoke-build part of review #12; reproducible signing (fixed zip
-timestamps, two-build comparison) and zipalign verification are still open.
+APK with the same certificate. The `android-smoke` job passed on 2026-12-01
+(run 46714854768) in 24 seconds with the same badging. This closes the unsigned
+smoke-build part of review #12; reproducible signing (fixed zip timestamps,
+two-build comparison) and zipalign verification are still open.
 
 ## Field test (24 h, latest run 0.6.12, started 2026-12-01 19:09)
 
