@@ -14,6 +14,9 @@
 /wattmeter-keystore*
 *.tar.gz*
 
+# Local code-review notes — never commit
+/CODE-REVIEW-*.local.md
+
 # Private working log and local test data
 /PROGRESS.md
 /retention-test/
