@@ -79,7 +79,7 @@ Keep this file updated after every milestone.
 | 58 | Unsigned Android smoke build (review #12, part 1) | done, local + CI; 0.6.13 |
 | 59 | Cell history write serialization (review #9) | done, verified on Ace 2 Pro; 0.6.13 |
 | 60 | Day timeline ordering and retention serialization (review #10) | done, ribbon/settings verified on Ace 2 Pro; 0.6.14 |
-| 61 | Backup policy and diagnostics preview (review #11) | built; manifest/rules verified; device check pending |
+| 61 | Backup policy and diagnostics preview (review #11) | built; manifest/rules + CI verified; device check pending |
 | Field test | 24 h run of build 0.6.14 on the Ace 2 Pro | restarted 2026-12-01 20:18 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1745,9 +1745,10 @@ vendor log.
 `0.6.15-dev` APK builds (120,360 bytes, SHA-256
 `21f6d264cedd0a22851079e8451f0d1c5f1242a2425f139048685b2d4eda6686`).
 `aapt2 dump xmltree` shows `allowBackup=false`,
-`fullBackupContent` and `dataExtractionRules`; the Android smoke job now checks
-those attributes and the two XML resources. The preview, cancel/share flow,
-report without raw dmesg and legacy cleanup are pending a device install.
+`fullBackupContent` and `dataExtractionRules`; the Android smoke job checks
+those attributes and the two XML resources and passed on 2026-12-01 (run
+46731704888). The preview, cancel/share flow, report without raw dmesg and
+legacy cleanup are pending a device install.
 
 ## Field test (24 h, latest run 0.6.14, started 2026-12-01 20:18)
 
