@@ -80,7 +80,7 @@ Keep this file updated after every milestone.
 | 59 | Cell history write serialization (review #9) | done, verified on Ace 2 Pro; 0.6.13 |
 | 60 | Day timeline ordering and retention serialization (review #10) | done, ribbon/settings verified on Ace 2 Pro; 0.6.14 |
 | 61 | Backup policy and diagnostics preview (review #11) | done, preview/share/cleanup verified on Ace 2 Pro; 0.6.15 |
-| Field test | 24 h run of build 0.6.15 on the Ace 2 Pro | restarted 2026-12-01 21:00 |
+| Field test | 24 h run of build 0.6.15 on the Ace 2 Pro | restarted 2026-12-01 21:05 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.6.15.apk`, 118 KB, signed V3, package
@@ -1755,7 +1755,7 @@ confirmation. The 12 legacy `files/diagnostics` reports were removed on app
 start; new reports are written to `no_backup/diagnostics` with millisecond
 names.
 
-## Field test (24 h, latest run 0.6.15, started 2026-12-01 21:00)
+## Field test (24 h, latest run 0.6.15, started 2026-12-01 21:05)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
 current run uses 0.6.15 (versionCode 22); the checklist below still applies.
@@ -1896,10 +1896,10 @@ not part of the repository.
 
 Public repository: <https://github.com/mrtaxi/wattmeter>
 
-Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.14-beta1>
-(APK `wattmeter-0.6.14.apk`, 112,019 bytes, SHA-256
-`ab366195e1f8a799dc5d6a48b31dd6d1476a5e3a82c1307de8ac339da128a079`).
-Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.13-beta1>,
+Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.15-beta1>
+(APK `wattmeter-0.6.15.apk`, 120,360 bytes, SHA-256
+`00cb4ba55d69e460bcde8ce4aae31cdded0cff84ebaae145145d633162300bec`).
+Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.14-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.10-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.9-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.8-beta1>,
