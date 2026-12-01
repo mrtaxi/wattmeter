@@ -76,12 +76,12 @@ Keep this file updated after every milestone.
 | 55 | Charging job and direct boot start | done, verified on Ace 2 Pro + OnePlus 7 |
 | 56 | Charging job diagnostics | done, verified on Ace 2 Pro + OnePlus 7 |
 | 57 | High-priority charging job with 2 min deadline | done, verified on Ace 2 Pro + OnePlus 7; near-instant |
-| 58 | Unsigned Android smoke build (review #12, part 1) | done, local + CI |
-| 59 | Cell history write serialization (review #9) | unit-tested + CI; real cells.csv parsed; device check pending |
-| Field test | 24 h run of build 0.6.12 on the Ace 2 Pro | restarted 2026-12-01 19:09 |
+| 58 | Unsigned Android smoke build (review #12, part 1) | done, local + CI; 0.6.13 |
+| 59 | Cell history write serialization (review #9) | done, verified on Ace 2 Pro; 0.6.13 |
+| Field test | 24 h run of build 0.6.13 on the Ace 2 Pro | restarted 2026-12-01 19:51 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.12.apk`, 112 KB, signed V3, package
+APK: `build/wattmeter-0.6.13.apk`, 112 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1672,12 +1672,14 @@ and the row limit, a crash-truncated line followed by a valid append, and six
 concurrent writers producing 240 rows with no losses or duplicates. The real
 `cells.csv` from the Ace 2 Pro (six rows, new layout) parsed correctly. CI
 compiles the Android wrapper, runs all eight suites, and passed on 2026-12-01
-(run 46718479948); the History screen check is pending the next install.
+(run 46718479948). After installing 0.6.13 on the Ace 2 Pro, the History screen
+showed all six stored rows with the newest sample (`30.11 21:21`, cycles 1175)
+and the existing data was preserved.
 
-## Field test (24 h, latest run 0.6.12, started 2026-12-01 19:09)
+## Field test (24 h, latest run 0.6.13, started 2026-12-01 19:51)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.12 (versionCode 19); the checklist below still applies.
+current run uses 0.6.13 (versionCode 20); the checklist below still applies.
 
 Setup before the run:
 
@@ -1851,8 +1853,9 @@ and is not counted. `0.6.6` was an internal bump and was never published.
 | 0.6.10 | 15 | published |
 | 0.6.11 | 16 | published |
 | 0.6.12 | 17 | published |
+| 0.6.13 | 18 | published |
 
-Next: `0.6.13` = 18.
+Next: `0.6.14` = 19.
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
