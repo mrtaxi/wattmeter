@@ -64,7 +64,7 @@ Keep this file updated after every milestone.
 | 43 | Chart line breaks at data gaps | done, verified on Ace 2 Pro and OnePlus 7 |
 | 44 | Root toggle as a full-width button | done, verified on Ace 2 Pro |
 | 45 | Discharge logging enabled by default | built; default code-reviewed, fresh-install check pending |
-| 46 | Chart gap threshold computed once | done, CI |
+| 46 | Chart gap threshold computed once | built, CI; device check pending |
 | Field test | 24 h run of build 0.6.8 on the Ace 2 Pro | restarted 2026-12-01 13:49 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
