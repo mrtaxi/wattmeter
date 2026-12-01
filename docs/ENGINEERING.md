@@ -77,7 +77,7 @@ Keep this file updated after every milestone.
 | 56 | Charging job diagnostics | done, verified on Ace 2 Pro + OnePlus 7 |
 | 57 | High-priority charging job with 2 min deadline | done, verified on Ace 2 Pro + OnePlus 7; near-instant |
 | 58 | Unsigned Android smoke build (review #12, part 1) | done, local + CI |
-| 59 | Cell history write serialization (review #9) | unit-tested; real cells.csv parsed; device check pending |
+| 59 | Cell history write serialization (review #9) | unit-tested + CI; real cells.csv parsed; device check pending |
 | Field test | 24 h run of build 0.6.12 on the Ace 2 Pro | restarted 2026-12-01 19:09 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1671,8 +1671,8 @@ duplicate throttle, old five-column file compatibility, newest-first loading
 and the row limit, a crash-truncated line followed by a valid append, and six
 concurrent writers producing 240 rows with no losses or duplicates. The real
 `cells.csv` from the Ace 2 Pro (six rows, new layout) parsed correctly. CI
-compiles the Android wrapper and runs the test; the History screen check is
-pending the next install.
+compiles the Android wrapper, runs all eight suites, and passed on 2026-12-01
+(run 46718479948); the History screen check is pending the next install.
 
 ## Field test (24 h, latest run 0.6.12, started 2026-12-01 19:09)
 
