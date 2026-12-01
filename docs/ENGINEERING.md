@@ -81,7 +81,7 @@ Keep this file updated after every milestone.
 | 60 | Day timeline ordering and retention serialization (review #10) | done, ribbon/settings verified on Ace 2 Pro; 0.6.14 |
 | 61 | Backup policy and diagnostics preview (review #11) | done, preview/share/cleanup verified on Ace 2 Pro; 0.6.15 |
 | 62 | Bounded root commands and watchdog worker (review #1) | done, root/watchdog verified on Ace 2 Pro; 0.6.16 |
-| 63 | Root toggle preflight and friendly vendor errors | normal root verified; non-root O7 pending; 0.6.17 |
+| 63 | Root toggle preflight and friendly vendor errors | done, verified on Ace 2 Pro + non-root O7; 0.6.17 |
 | Field test | 24 h run of build 0.6.17 on the Ace 2 Pro | restarted 2026-12-01 22:32 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1829,7 +1829,9 @@ The button stayed on even though root was absent.
 rooted Ace 2 Pro, root off/on went through the preflight, returned to
 `root: on`, showed vendor data and no error dialog. CI passed on 2026-12-01
 (run 46748740607); the same path passed again on the 0.6.17 release build.
-The non-rooted OnePlus 7 failure dialog is pending that device check.
+On the non-rooted OnePlus 7, 0.6.17 showed the checking state, kept root off
+and displayed the "Root unavailable" dialog; the raw `su` exception no longer
+appears on the Now tab.
 
 ## Field test (24 h, latest run 0.6.17, started 2026-12-01 22:32)
 
