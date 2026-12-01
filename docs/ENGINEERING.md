@@ -79,7 +79,7 @@ Keep this file updated after every milestone.
 | 58 | Unsigned Android smoke build (review #12, part 1) | done, local + CI; 0.6.13 |
 | 59 | Cell history write serialization (review #9) | done, verified on Ace 2 Pro; 0.6.13 |
 | 60 | Day timeline ordering and retention serialization (review #10) | done, ribbon/settings verified on Ace 2 Pro; 0.6.14 |
-| Field test | 24 h run of build 0.6.14 on the Ace 2 Pro | restarted 2026-12-01 20:16 |
+| Field test | 24 h run of build 0.6.14 on the Ace 2 Pro | restarted 2026-12-01 20:18 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.6.14.apk`, 112 KB, signed V3, package
@@ -1710,7 +1710,7 @@ follow-up `b1cd037` also passed). On 0.6.14 the Charts ribbon drew the real
 sessions and 513 KB, oldest 19.11.2026. The destructive purge was not run to
 preserve session data; its lock and policy path are covered by review and CI.
 
-## Field test (24 h, latest run 0.6.14, started 2026-12-01 20:16)
+## Field test (24 h, latest run 0.6.14, started 2026-12-01 20:18)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
 current run uses 0.6.14 (versionCode 21); the checklist below still applies.
@@ -1851,10 +1851,10 @@ not part of the repository.
 
 Public repository: <https://github.com/mrtaxi/wattmeter>
 
-Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.13-beta1>
-(APK `wattmeter-0.6.13.apk`, 112,019 bytes, SHA-256
-`21a53c857d01e842f25d58b9af4c62f235c5d2150dc231e53af42fce0bdaaad9`).
-Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.12-beta1>,
+Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.14-beta1>
+(APK `wattmeter-0.6.14.apk`, 112,019 bytes, SHA-256
+`ab366195e1f8a799dc5d6a48b31dd6d1476a5e3a82c1307de8ac339da128a079`).
+Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.13-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.10-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.9-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.8-beta1>,
