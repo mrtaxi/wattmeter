@@ -1,6 +1,6 @@
 # Repository statistics
 
-Updated: `2026-12-01T19:19:02+00:00`
+Updated: `2026-12-01T20:06:58+00:00`
 
 Repository: <https://github.com/mrtaxi/wattmeter>
 
@@ -10,13 +10,14 @@ Downloads are cumulative release-asset downloads, not unique users.
 |---|---:|---:|---:|---:|---:|---:|
 | 2026-11-29 | 0 | 0 | 0 | 0 | 8 | 26 |
 | 2026-11-30 | 0 | 0 | 0 | 0 | 38 | 43 |
-| 2026-12-01 | 0 | 0 | 0 | 0 | 57 | 93 |
+| 2026-12-01 | 0 | 0 | 0 | 0 | 60 | 98 |
 
 ## Releases
 
 | Release | Published | Downloads | Pre-release |
 |---|---|---:|---|
-| `v0.6.14-beta1` | 2026-12-01 | 0 | yes |
+| `v0.6.15-beta1` | 2026-12-01 | 0 | yes |
+| `v0.6.14-beta1` | 2026-12-01 | 3 | yes |
 | `v0.6.13-beta1` | 2026-12-01 | 3 | yes |
 | `v0.6.12-beta1` | 2026-12-01 | 3 | yes |
 | `v0.6.11-beta1` | 2026-12-01 | 3 | yes |
