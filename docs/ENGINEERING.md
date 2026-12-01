@@ -75,7 +75,7 @@ Keep this file updated after every milestone.
 | 54 | Display without charge counter | done, unit-tested; 0.6.10 |
 | 55 | Charging job and direct boot start | done, verified on Ace 2 Pro + OnePlus 7 job; boot check pending |
 | 56 | Charging job diagnostics | done, verified on Ace 2 Pro + OnePlus 7 |
-| 57 | High-priority charging job with 2 min deadline | verified on Ace 2 Pro; OnePlus 7 timing pending |
+| 57 | High-priority charging job with 2 min deadline | done, verified on Ace 2 Pro + OnePlus 7; near-instant |
 | Field test | 24 h run of build 0.6.12 on the Ace 2 Pro | restarted 2026-12-01 19:09 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1604,8 +1604,10 @@ feel slow.
 
 **Verification.** `dumpsys jobscheduler` on the Ace shows the job with
 `Priority: 400 [HIGH]` and `Max execution delay: +2m0s0ms`; the service and
-notification still start. The OnePlus 7 timing check is pending the 0.6.12
-install.
+notification still start. On the OnePlus 7 the job started at 19:14:08 with
+`last_charging_result=started`; the monitor notification was already present
+when the shade was opened, so the charger start is now near-instant in the
+normal Stop-then-plug scenario.
 
 ## Field test (24 h, latest run 0.6.12, started 2026-12-01 19:09)
 
