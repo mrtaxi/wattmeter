@@ -20,6 +20,7 @@ final class RootReader {
     static final String PS = "/sys/class/power_supply";
 
     private static final long QUICK_TIMEOUT_MS = 2500;
+    private static final long INTERACTIVE_TIMEOUT_MS = 30000;
     private static final long READ_TIMEOUT_MS = 5000;
     private static final int MAX_OUTPUT_BYTES = 64 * 1024;
     private static final int MAX_OUTPUT_LINES = 500;
@@ -133,8 +134,20 @@ final class RootReader {
     }
 
     static boolean canRoot() {
+        return canRoot(QUICK_TIMEOUT_MS);
+    }
+
+    /**
+     * Interactive check from Settings: the first request can leave a Magisk
+     * prompt on screen, so it gets a longer deadline than the background paths.
+     */
+    static boolean canRootInteractive() {
+        return canRoot(INTERACTIVE_TIMEOUT_MS);
+    }
+
+    private static boolean canRoot(long timeoutMs) {
         try {
-            List<String> out = exec("id", QUICK_TIMEOUT_MS);
+            List<String> out = exec("id", timeoutMs);
             for (String line : out) {
                 if (line.contains("uid=0")) return true;
             }

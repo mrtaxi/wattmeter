@@ -109,6 +109,7 @@ public class MainActivity extends Activity {
     private TextView hintView;
     private Button allowButton;
     private volatile RootReader.Vendor vendor;
+    private int vendorRequest;
     private final SimpleDateFormat dayFormat =
             new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
     private long lastSessionLoad;
@@ -540,15 +541,43 @@ public class MainActivity extends Activity {
         rootButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                boolean enabled = !Prefs.rootEnabled(MainActivity.this);
-                Prefs.setRootEnabled(MainActivity.this, enabled);
-                updateRootButton();
-                if (enabled) {
-                    readVendor();
-                } else {
+                if (Prefs.rootEnabled(MainActivity.this)) {
+                    vendorRequest++;
+                    Prefs.setRootEnabled(MainActivity.this, false);
                     vendor = null;
+                    updateRootButton();
                     render();
+                    return;
                 }
+
+                rootButton.setEnabled(false);
+                rootButton.setText(R.string.root_checking);
+                Toast.makeText(MainActivity.this, R.string.root_confirm_hint,
+                        Toast.LENGTH_LONG).show();
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        final boolean ok = RootReader.canRootInteractive();
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (isFinishing() || rootButton == null) return;
+                                rootButton.setEnabled(true);
+                                if (ok) {
+                                    Prefs.setRootEnabled(MainActivity.this, true);
+                                    updateRootButton();
+                                    readVendor();
+                                } else {
+                                    Prefs.setRootEnabled(MainActivity.this, false);
+                                    vendor = null;
+                                    updateRootButton();
+                                    render();
+                                    showRootMissingDialog();
+                                }
+                            }
+                        });
+                    }
+                }, "root-check").start();
             }
         });
         updateRootButton();
@@ -841,7 +870,7 @@ public class MainActivity extends Activity {
         } else if (Prefs.rootEnabled(this)) {
             row(sb, R.string.label_root, vendor == null
                     ? getString(R.string.root_reading)
-                    : getString(R.string.root_no_data, vendor.error));
+                    : getString(R.string.root_no_data));
         }
 
         detailView.setText(sb.toString().trim());
@@ -1152,6 +1181,14 @@ public class MainActivity extends Activity {
         if (rootButton == null) return;
         rootButton.setText(Prefs.rootEnabled(this)
                 ? R.string.root_on : R.string.root_off);
+    }
+
+    private void showRootMissingDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.root_missing_title)
+                .setMessage(R.string.root_missing_message)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     private void refreshBatteryExemption() {
@@ -1582,10 +1619,12 @@ public class MainActivity extends Activity {
     }
 
     private void readVendor() {
+        final int request = ++vendorRequest;
         new Thread(new Runnable() {
             @Override
             public void run() {
                 final RootReader.Vendor v = RootReader.read();
+                if (!Prefs.rootEnabled(MainActivity.this)) return;
                 if (v.ok && v.qmax1 > 0 && v.qmax2 > 0) {
                     CellsStore.save(MainActivity.this, v.qmax1, v.qmax2,
                             v.displayCell1Mv(), v.displayCell2Mv(),
@@ -1596,6 +1635,8 @@ public class MainActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
+                        if (request != vendorRequest
+                                || !Prefs.rootEnabled(MainActivity.this)) return;
                         vendor = v;
                         render();
                     }

@@ -58,7 +58,11 @@
     <string name="root_off">root: off</string>
     <string name="root_hint">SOH (battery state of health), real capacity, cycle count, charge protocol and bus voltage. Available only with root.</string>
     <string name="root_reading">reading…</string>
-    <string name="root_no_data">no data (%1$s)</string>
+    <string name="root_checking">root: checking…</string>
+    <string name="root_confirm_hint">If prompted, confirm root access in Magisk or your root manager</string>
+    <string name="root_missing_title">Root unavailable</string>
+    <string name="root_missing_message">Root access was not found. Extended battery information needs root, so the switch was left off. Grant root in your root manager and try again.</string>
+    <string name="root_no_data">no data — root access is unavailable or the vendor interface is not responding</string>
 
     <!-- battery optimisation -->
     <string name="exempt_ok">background unrestricted: the system will not stop the monitor</string>

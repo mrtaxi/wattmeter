@@ -54,7 +54,11 @@
     <string name="root_off">root: выкл</string>
     <string name="root_hint">SOH (состояние здоровья аккумулятора), реальная ёмкость, циклы, протокол зарядки и напряжение шины. Доступно только с root.</string>
     <string name="root_reading">чтение…</string>
-    <string name="root_no_data">нет данных (%1$s)</string>
+    <string name="root_checking">root: проверка…</string>
+    <string name="root_confirm_hint">Если появится запрос, подтвердите root в Magisk или менеджере root-доступа</string>
+    <string name="root_missing_title">Root недоступен</string>
+    <string name="root_missing_message">Root-доступ не найден. Для расширенной информации о батарее нужен root, поэтому кнопка осталась выключенной. Выдайте root в менеджере root-доступа и попробуйте снова.</string>
+    <string name="root_no_data">нет данных — root недоступен или вендорный интерфейс не отвечает</string>
 
     <string name="exempt_ok">фон не ограничен: система не будет останавливать монитор</string>
     <string name="exempt_needed">ColorOS может останавливать монитор в фоне. Разрешите работу без оптимизации батареи, иначе уведомление может пропасть после нескольких минут с погашенным экраном.</string>

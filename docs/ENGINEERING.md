@@ -81,6 +81,7 @@ Keep this file updated after every milestone.
 | 60 | Day timeline ordering and retention serialization (review #10) | done, ribbon/settings verified on Ace 2 Pro; 0.6.14 |
 | 61 | Backup policy and diagnostics preview (review #11) | done, preview/share/cleanup verified on Ace 2 Pro; 0.6.15 |
 | 62 | Bounded root commands and watchdog worker (review #1) | done, root/watchdog verified on Ace 2 Pro; 0.6.16 |
+| 63 | Root toggle preflight and friendly vendor errors | normal root verified; non-root O7 pending |
 | Field test | 24 h run of build 0.6.16 on the Ace 2 Pro | restarted 2026-12-01 22:02 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -1794,6 +1795,40 @@ vendor card still showed SOH/qmax. With the service stopped and
 about 2 s, updated `last_watchdog` and `last_service_start`, left the periodic
 job pending for its next interval, and produced no ANR. The hung-`su` path is
 covered by `CommandRunnerTest`.
+
+## Stage 63 implementation (root toggle preflight and friendly errors)
+
+**Problem.** On a non-rooted OnePlus 7, tapping the root button immediately
+set `root_vendor=true` and started a vendor read. Every `su` candidate failed;
+the last `IOException` (`Cannot run program "/system/xbin/su" ...`) was stored
+in `Vendor.error` and rendered verbatim on the Now tab as "no data (...)".
+The button stayed on even though root was absent.
+
+**Fix.**
+
+- `RootReader.canRootInteractive()` uses a 30 s interactive deadline, enough
+  for the default 10 s Magisk prompt plus margin. Background `canRoot()` keeps
+  its 2.5 s deadline, and regular vendor reads keep 5 s.
+- The Settings root button now preflights before enabling: the preference
+  stays off, the button shows `root: checking…`, a conditional hint asks the
+  user to confirm the root request, and a worker calls
+  `canRootInteractive()`.
+- On success the preference is enabled and the vendor read starts. On failure
+  or timeout it stays off, the button returns to `root: off`, and a dialog
+  explains that root was not found and that extended battery information needs
+  it.
+- The Now tab no longer prints `Vendor.error`; it shows a localized neutral
+  message. The raw error remains available in diagnostics.
+- `vendorRequest` invalidates a vendor read that finishes after root was
+  switched off or after a newer read started.
+- English, Russian and Ukrainian strings added; no version bump.
+
+**Verification.** All ten offline suites pass (176 checks). The signed
+`0.6.17-dev` APK builds (124,456 bytes, SHA-256
+`2eb9a5ba83632d75a41a25f84dea48b0c4b42c4a2a1079e71ff2d8f9f64ff7bc`). On the
+rooted Ace 2 Pro, root off/on went through the preflight, returned to
+`root: on`, showed vendor data and no error dialog. The non-rooted OnePlus 7
+failure dialog is pending that device check; CI is pending.
 
 ## Field test (24 h, latest run 0.6.16, started 2026-12-01 22:02)
 
