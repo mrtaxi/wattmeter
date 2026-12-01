@@ -79,11 +79,11 @@ Keep this file updated after every milestone.
 | 58 | Unsigned Android smoke build (review #12, part 1) | done, local + CI; 0.6.13 |
 | 59 | Cell history write serialization (review #9) | done, verified on Ace 2 Pro; 0.6.13 |
 | 60 | Day timeline ordering and retention serialization (review #10) | done, ribbon/settings verified on Ace 2 Pro; 0.6.14 |
-| 61 | Backup policy and diagnostics preview (review #11) | built; manifest/rules + CI verified; device check pending |
-| Field test | 24 h run of build 0.6.14 on the Ace 2 Pro | restarted 2026-12-01 20:18 |
+| 61 | Backup policy and diagnostics preview (review #11) | done, preview/share/cleanup verified on Ace 2 Pro; 0.6.15 |
+| Field test | 24 h run of build 0.6.15 on the Ace 2 Pro | restarted 2026-12-01 21:00 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.14.apk`, 112 KB, signed V3, package
+APK: `build/wattmeter-0.6.15.apk`, 118 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1747,13 +1747,18 @@ vendor log.
 `aapt2 dump xmltree` shows `allowBackup=false`,
 `fullBackupContent` and `dataExtractionRules`; the Android smoke job checks
 those attributes and the two XML resources and passed on 2026-12-01 (run
-46731704888). The preview, cancel/share flow, report without raw dmesg and
-legacy cleanup are pending a device install.
+46731704888). On the Ace 2 Pro with 0.6.15 the editable preview appeared,
+Share stayed disabled until confirmation, editing the text reset the
+confirmation, and Cancel created no file. The default shared report had no
+`[dmesg]`; enabling the raw option appended the vendor line and required a new
+confirmation. The 12 legacy `files/diagnostics` reports were removed on app
+start; new reports are written to `no_backup/diagnostics` with millisecond
+names.
 
-## Field test (24 h, latest run 0.6.14, started 2026-12-01 20:18)
+## Field test (24 h, latest run 0.6.15, started 2026-12-01 21:00)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.14 (versionCode 21); the checklist below still applies.
+current run uses 0.6.15 (versionCode 22); the checklist below still applies.
 
 Setup before the run:
 
@@ -1934,8 +1939,9 @@ and is not counted. `0.6.6` was an internal bump and was never published.
 | 0.6.12 | 17 | published |
 | 0.6.13 | 18 | published |
 | 0.6.14 | 19 | published |
+| 0.6.15 | 20 | published |
 
-Next: `0.6.15` = 20.
+Next: `0.6.16` = 21.
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.

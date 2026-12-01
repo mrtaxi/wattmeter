@@ -21,8 +21,8 @@ cd "$(dirname "$0")"
 
 MIN_SDK=29
 TARGET_SDK=34
-VERSION_CODE="${VERSION_CODE:-21}"
-VERSION_NAME="${VERSION_NAME:-0.6.14}"
+VERSION_CODE="${VERSION_CODE:-22}"
+VERSION_NAME="${VERSION_NAME:-0.6.15}"
 
 SDK="${SDK:-$HOME/android-sdk}"
 ANDROID_JAR="${ANDROID_JAR:-$SDK/platforms/android-34/android.jar}"
