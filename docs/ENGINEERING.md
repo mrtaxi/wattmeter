@@ -1704,8 +1704,9 @@ deletion were not serialized.
 **Verification.** `DayTimelineTest` adds 17 checks: unsorted input, merge-end
 growth, mode and gap splits, file order, blip filtering and a missing
 directory. All nine offline suites pass (151 checks); the signed development
-APK compiles. CI passed on 2026-12-01 (run 46723110640); the retention/ribbon
-device check is pending the next install.
+APK compiles. CI passed on 2026-12-01 (run 46723110640; the policy-recheck
+follow-up `b1cd037` also passed); the retention/ribbon device check is pending
+the next install.
 
 ## Field test (24 h, latest run 0.6.13, started 2026-12-01 19:53)
 
