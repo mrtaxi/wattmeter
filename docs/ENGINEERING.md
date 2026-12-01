@@ -71,7 +71,8 @@ Keep this file updated after every milestone.
 | 50 | Cell sample age (review #7) | verified on Ace 2 Pro; no release yet |
 | 51 | Diagnostics respects root OFF | verified on Ace 2 Pro; no release yet |
 | 52 | Session row validation | verified on Ace 2 Pro; no release yet |
-| Field test | 24 h run of the 0.6.9 review test build | restarted 2026-12-01 15:06 |
+| 53 | SessionLog naming and failure handling | verified on Ace 2 Pro; no release yet |
+| Field test | 24 h run of the 0.6.9 review test build | restarted 2026-12-01 15:09 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.6.9.apk`, 112 KB, signed V3, package
@@ -1476,7 +1477,27 @@ CI runs them. The signed test build was installed on the Ace 2 Pro; charts and
 CSV render from the 11-column header, while the legacy 10-column path stays
 unit-tested.
 
-## Field test (24 h, latest run 0.6.9 review test, started 2026-12-01 15:06)
+## Stage 53 implementation (SessionLog naming and failure handling)
+
+**Problem.** Session files used a seconds-resolution name and append mode, so
+two starts in the same second could share a file and write a second header.
+Write/flush failures were swallowed while the handle stayed open.
+
+**Fix.**
+
+- The name includes milliseconds; an existing path gets a numeric suffix.
+- The file is opened truncating, so it has exactly one header.
+- A start failure closes and deletes the partial file. A write/flush failure
+  closes the handle, clears the active marker and lets `MonitorService` open a
+  fresh session on the next sample.
+- Stop clears the handle first and attempts close even after a failed flush.
+- No version bump; next 0.6.10.
+
+**Verification.** On the Ace 2 Pro test build the new session was
+`session-20261201-150906-527.csv` with exactly one header; charts and CSV
+rendered normally. All six offline suites pass (95 checks); CI is green.
+
+## Field test (24 h, latest run 0.6.9 review test, started 2026-12-01 15:09)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
 current run uses the 0.6.9 review test build (versionCode 16); the checklist below still applies.

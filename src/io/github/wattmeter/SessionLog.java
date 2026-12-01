@@ -20,7 +20,8 @@ import java.util.Locale;
 final class SessionLog {
 
     private final SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
-    private final SimpleDateFormat name = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US);
+    private final SimpleDateFormat name =
+            new SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.US);
 
     private BufferedWriter out;
     private File file;
@@ -44,16 +45,37 @@ final class SessionLog {
         if (out != null) return;
         File dir = new File(c.getFilesDir(), "sessions");
         if (!dir.exists() && !dir.mkdirs()) return;
-        file = new File(dir, "session-" + name.format(new Date()) + ".csv");
+
+        String base = "session-" + name.format(new Date());
+        File candidate = new File(dir, base + ".csv");
+        int suffix = 1;
+        while (candidate.exists()) {
+            candidate = new File(dir, base + "-" + suffix + ".csv");
+            suffix++;
+        }
+
+        BufferedWriter w = null;
         try {
-            out = new BufferedWriter(new FileWriter(file, true));
-            out.write(SessionRow.HEADER + "\n");
-            out.flush();
+            // A fresh file: exactly one header, even if the name had to be
+            // extended to avoid a collision.
+            w = new BufferedWriter(new FileWriter(candidate, false));
+            w.write(SessionRow.HEADER + "\n");
+            w.flush();
+            out = w;
+            file = candidate;
             // Negative base so the first sample writes even at uptime 0.
             lastWriteElapsed = -1500;
-            active = file;
+            active = candidate;
         } catch (Exception e) {
+            if (w != null) {
+                try {
+                    w.close();
+                } catch (Exception ignored) {
+                }
+            }
+            candidate.delete();
             out = null;
+            file = null;
         }
     }
 
@@ -69,16 +91,34 @@ final class SessionLog {
                     s.charging ? 1 : 0, s.plugged ? 1 : 0, powerW,
                     trusted ? 1 : 0));
             out.flush();
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            // The handle may be unusable after a failed write/flush. Close it
+            // and let MonitorService open a fresh session on the next sample.
+            closeFailed();
         }
     }
 
     synchronized void stop() {
-        if (out == null) return;
+        BufferedWriter w = out;
+        out = null;
+        if (active != null && active.equals(file)) active = null;
+        if (w == null) return;
         try {
-            out.flush();
-            out.close();
+            w.flush();
         } catch (Exception ignored) {
+        }
+        try {
+            w.close();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void closeFailed() {
+        if (out != null) {
+            try {
+                out.close();
+            } catch (Exception ignored) {
+            }
         }
         out = null;
         if (active != null && active.equals(file)) active = null;
