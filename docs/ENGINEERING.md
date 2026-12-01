@@ -80,11 +80,11 @@ Keep this file updated after every milestone.
 | 59 | Cell history write serialization (review #9) | done, verified on Ace 2 Pro; 0.6.13 |
 | 60 | Day timeline ordering and retention serialization (review #10) | done, ribbon/settings verified on Ace 2 Pro; 0.6.14 |
 | 61 | Backup policy and diagnostics preview (review #11) | done, preview/share/cleanup verified on Ace 2 Pro; 0.6.15 |
-| 62 | Bounded root commands and watchdog worker (review #1) | unit-tested + CI; device pending |
-| Field test | 24 h run of build 0.6.15 on the Ace 2 Pro | restarted 2026-12-01 21:05 |
+| 62 | Bounded root commands and watchdog worker (review #1) | done, root/watchdog verified on Ace 2 Pro; 0.6.16 |
+| Field test | 24 h run of build 0.6.16 on the Ace 2 Pro | restarted 2026-12-01 22:00 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.15.apk`, 118 KB, signed V3, package
+APK: `build/wattmeter-0.6.16.apk`, 118 KB, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 ---
@@ -1788,13 +1788,17 @@ over-cap output, nonzero exit, a missing command and a command that outlives
 its timeout. The signed `0.6.16-dev` APK builds (120,360 bytes, SHA-256
 `c3d733e2fe623c8b49494e68f39969f5495f8414041aeb5b91056505de0f9829`).
 CI passed on 2026-12-01 (runs 46742353695, 46742657071 and 46743074451,
-including the interrupt and monotonic-deadline follow-ups); the device check
-is pending.
+including the interrupt and monotonic-deadline follow-ups). On 0.6.16 the
+vendor card still showed SOH/qmax. With the service stopped and
+`want_running=true`, a forced `WatchdogJob` (job 1001) started the service in
+about 2 s, updated `last_watchdog` and `last_service_start`, left the periodic
+job pending for its next interval, and produced no ANR. The hung-`su` path is
+covered by `CommandRunnerTest`.
 
-## Field test (24 h, latest run 0.6.15, started 2026-12-01 21:05)
+## Field test (24 h, latest run 0.6.16, started 2026-12-01 22:00)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.15 (versionCode 22); the checklist below still applies.
+current run uses 0.6.16 (versionCode 23); the checklist below still applies.
 
 Setup before the run:
 
@@ -1979,8 +1983,9 @@ and is not counted. `0.6.6` was an internal bump and was never published.
 | 0.6.13 | 18 | published |
 | 0.6.14 | 19 | published |
 | 0.6.15 | 20 | published |
+| 0.6.16 | 21 | published |
 
-Next: `0.6.16` = 21.
+Next: `0.6.17` = 22.
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
