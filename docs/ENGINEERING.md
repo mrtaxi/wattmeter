@@ -82,7 +82,7 @@ Keep this file updated after every milestone.
 | 61 | Backup policy and diagnostics preview (review #11) | done, preview/share/cleanup verified on Ace 2 Pro; 0.6.15 |
 | 62 | Bounded root commands and watchdog worker (review #1) | done, root/watchdog verified on Ace 2 Pro; 0.6.16 |
 | 63 | Root toggle preflight and friendly vendor errors | normal root verified; non-root O7 pending; 0.6.17 |
-| Field test | 24 h run of build 0.6.17 on the Ace 2 Pro | restarted 2026-12-01 22:30 |
+| Field test | 24 h run of build 0.6.17 on the Ace 2 Pro | restarted 2026-12-01 22:32 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
 APK: `build/wattmeter-0.6.17.apk`, 122 KB, signed V3, package
@@ -1831,7 +1831,7 @@ rooted Ace 2 Pro, root off/on went through the preflight, returned to
 (run 46748740607); the same path passed again on the 0.6.17 release build.
 The non-rooted OnePlus 7 failure dialog is pending that device check.
 
-## Field test (24 h, latest run 0.6.17, started 2026-12-01 22:30)
+## Field test (24 h, latest run 0.6.17, started 2026-12-01 22:32)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
 current run uses 0.6.17 (versionCode 24); the checklist below still applies.
@@ -1975,10 +1975,10 @@ recorded-CSV replay harness stays local and is not part of the repository.
 
 Public repository: <https://github.com/mrtaxi/wattmeter>
 
-Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.16-beta1>
-(APK `wattmeter-0.6.16.apk`, 120,360 bytes, SHA-256
-`2ee916e573a4fa70d1fc8ebdb0654ed75338f64075b9fe7b60648d1b072bc093`).
-Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.15-beta1>,
+Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.17-beta1>
+(APK `wattmeter-0.6.17.apk`, 124,456 bytes, SHA-256
+`072be1d4af3094e76f694cb1f3682a584d60886417998d4864347d623513d29a`).
+Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.16-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.10-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.9-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.8-beta1>,
