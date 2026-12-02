@@ -112,8 +112,8 @@ public class MainActivity extends Activity {
     private final SimpleDateFormat dayFormat =
             new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
     private long lastSessionLoad;
-    private List<SessionStore.Point> chargeRun = new ArrayList<>();
-    private List<SessionStore.Point> dischargeRun = new ArrayList<>();
+    private RunLoader.Result chargeResult = RunLoader.Result.empty(true);
+    private RunLoader.Result dischargeResult = RunLoader.Result.empty(false);
     private long runsAt;
     private boolean runsLoading;
 
@@ -964,13 +964,13 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 final long at = System.currentTimeMillis();
-                final List<SessionStore.Point> charge = RunLoader.load(MainActivity.this, at, true);
-                final List<SessionStore.Point> discharge = RunLoader.load(MainActivity.this, at, false);
+                final RunLoader.Result charge = RunLoader.load(MainActivity.this, at, true);
+                final RunLoader.Result discharge = RunLoader.load(MainActivity.this, at, false);
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        chargeRun = charge;
-                        dischargeRun = discharge;
+                        chargeResult = charge;
+                        dischargeResult = discharge;
                         runsAt = System.currentTimeMillis();
                         runsLoading = false;
                         loadSessions();
@@ -986,9 +986,7 @@ public class MainActivity extends Activity {
         float ceiling = Prefs.fixedScale(this) ? 100f : 0f;
         File f = SessionStore.latest(this);
 
-        List<SessionStore.Point> charging = chargeRun.isEmpty()
-                ? SessionStore.latestWith(this, 1)
-                : chargeRun;
+        List<SessionStore.Point> charging = chargeResult.points;
         boolean chargeEmpty = charging.isEmpty();
         int chargeSpan = spanOf(charging);
         boolean chargePlaceholder = chargeEmpty || chargeSpan < 2;
@@ -1006,24 +1004,32 @@ public class MainActivity extends Activity {
         updateStatus(statusCharge, charging);
 
         List<SessionStore.Point> live = LiveDischarge.snapshot();
+        List<SessionStore.Point> persisted = dischargeResult.points;
+        File active = SessionLog.activeFile();
+        String activeName = active == null ? null : active.getName();
+        long lastLive = Long.MIN_VALUE;
+        for (SessionStore.Point p : live) {
+            if (p.epochMs > lastLive) lastLive = p.epochMs;
+        }
+        boolean sameRun = RunBuilder.sameRunFile(
+                dischargeResult.plugged, dischargeResult.lastFile, activeName);
         List<SessionStore.Point> discharging;
-        if (dischargeRun.isEmpty()) {
-            discharging = live;
-        } else {
-            discharging = new ArrayList<>(dischargeRun);
-            if (!live.isEmpty()) {
-                // Stored runs are sorted by epoch; only append live points
-                // after the last one. A clock rollback leaves them out instead
-                // of drawing a negative time.
-                long base = dischargeRun.get(0).epochMs;
-                long last = dischargeRun.get(dischargeRun.size() - 1).epochMs;
-                for (SessionStore.Point p : live) {
-                    if (p.epochMs > last) {
-                        discharging.add(new SessionStore.Point(
-                                (p.epochMs - base) / 60000.0, p.epochMs, p.soc, p.watts));
-                    }
+        if (sameRun
+                && RunBuilder.liveExtends(dischargeResult.lastEpochMs, lastLive)) {
+            discharging = new ArrayList<>(persisted);
+            long base = persisted.isEmpty()
+                    ? dischargeResult.lastEpochMs
+                    : persisted.get(0).epochMs;
+            for (SessionStore.Point p : live) {
+                if (p.epochMs > dischargeResult.lastEpochMs) {
+                    discharging.add(new SessionStore.Point(
+                            (p.epochMs - base) / 60000.0, p.epochMs, p.soc, p.watts));
                 }
             }
+        } else if (persisted.isEmpty() && !live.isEmpty()) {
+            discharging = live;
+        } else {
+            discharging = persisted;
         }
         boolean dischargeEmpty = discharging.isEmpty();
         int dischargeSpan = spanOf(discharging);
@@ -1598,8 +1604,8 @@ public class MainActivity extends Activity {
     }
 
     private void reloadAfterCleanup() {
-        chargeRun = new ArrayList<>();
-        dischargeRun = new ArrayList<>();
+        chargeResult = RunLoader.Result.empty(true);
+        dischargeResult = RunLoader.Result.empty(false);
         runsAt = 0;
         loadSessions();
     }

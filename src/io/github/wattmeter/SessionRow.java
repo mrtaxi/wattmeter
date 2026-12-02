@@ -23,14 +23,16 @@ final class SessionRow implements Comparable<SessionRow> {
     /** Absolute value, as the charts and the diagnostics use it. */
     final double powerW;
     final boolean charging;
+    final boolean plugged;
     final boolean trusted;
 
     private SessionRow(long epochMs, int soc, double powerW,
-                       boolean charging, boolean trusted) {
+                       boolean charging, boolean plugged, boolean trusted) {
         this.epochMs = epochMs;
         this.soc = soc;
         this.powerW = powerW;
         this.charging = charging;
+        this.plugged = plugged;
         this.trusted = trusted;
     }
 
@@ -62,6 +64,7 @@ final class SessionRow implements Comparable<SessionRow> {
             if (!"0".equals(chargingFlag) && !"1".equals(chargingFlag)) return null;
             if (!"0".equals(pluggedFlag) && !"1".equals(pluggedFlag)) return null;
             boolean charging = "1".equals(chargingFlag);
+            boolean plugged = "1".equals(pluggedFlag);
             double power = Double.parseDouble(v[9].trim());
             if (!Double.isFinite(power)) return null;
             double powerW = Math.abs(power);
@@ -74,7 +77,7 @@ final class SessionRow implements Comparable<SessionRow> {
                 // Old files predate the flag: keep their rows.
                 trusted = true;
             }
-            return new SessionRow(epochMs, soc, powerW, charging, trusted);
+            return new SessionRow(epochMs, soc, powerW, charging, plugged, trusted);
         } catch (NumberFormatException e) {
             return null;
         }

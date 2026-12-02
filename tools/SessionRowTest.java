@@ -36,6 +36,7 @@ public final class SessionRowTest {
         emptyTrustedIsRejected();
         badChargingFlagIsRejected();
         badPluggedFlagIsRejected();
+        pluggedFlagIsParsed();
         badSocIsRejected();
         nonFinitePowerIsRejected();
 
@@ -58,6 +59,7 @@ public final class SessionRowTest {
         if (r == null) return;
         check("10 columns trusted", true, r.trusted);
         check("10 columns charging", true, r.charging);
+        check("10 columns plugged", true, r.plugged);
         check("10 columns epoch", 1000L, r.epochMs);
         check("10 columns soc", 50, r.soc);
         check("10 columns power", 50.0, r.powerW);
@@ -149,6 +151,16 @@ public final class SessionRowTest {
         check("bad plugged", true, SessionRow.parse(
                 "2026-11-30T10:00:00,1000,50,4000,2000,1000000,30.0,1,2,50.00,1",
                 true) == null);
+    }
+
+    private static void pluggedFlagIsParsed() {
+        SessionRow r = SessionRow.parse(
+                "2026-11-30T10:00:00,1000,50,4000,2000,1000000,30.0,1,0,50.00,1",
+                true);
+        check("plugged=0 parsed", true, r != null);
+        if (r == null) return;
+        check("plugged=0 value", false, r.plugged);
+        check("plugged=0 charging", true, r.charging);
     }
 
     private static void badSocIsRejected() {

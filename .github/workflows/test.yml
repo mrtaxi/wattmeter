@@ -29,6 +29,7 @@ jobs:
             src/io/github/wattmeter/Snapshot.java \
             src/io/github/wattmeter/PowerEngine.java \
             src/io/github/wattmeter/SessionRow.java \
+            src/io/github/wattmeter/RunBuilder.java \
             src/io/github/wattmeter/ChartGap.java \
             src/io/github/wattmeter/ChartBucket.java \
             src/io/github/wattmeter/CellAge.java \
@@ -37,6 +38,7 @@ jobs:
             src/io/github/wattmeter/DayTimelineBuilder.java \
             tools/TrustedTest.java \
             tools/SessionRowTest.java \
+            tools/RunBuilderTest.java \
             tools/ChartGapTest.java \
             tools/ChartBucketTest.java \
             tools/ClockRollbackTest.java \
@@ -47,6 +49,7 @@ jobs:
             tools/CommandRunnerTest.java
           java -cp tools/classes io.github.wattmeter.TrustedTest
           java -cp tools/classes io.github.wattmeter.SessionRowTest
+          java -cp tools/classes io.github.wattmeter.RunBuilderTest
           java -cp tools/classes io.github.wattmeter.ChartGapTest
           java -cp tools/classes io.github.wattmeter.ChartBucketTest
           java -cp tools/classes io.github.wattmeter.ClockRollbackTest

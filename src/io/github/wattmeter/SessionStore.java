@@ -49,24 +49,6 @@ final class SessionStore {
         return load(f, -1);
     }
 
-    /** Newest file that actually contains rows of the requested mode. */
-    static List<Point> latestWith(Context c, int mode) {
-        File[] files = dir(c).listFiles();
-        if (files == null) return new ArrayList<>();
-        java.util.Arrays.sort(files, new java.util.Comparator<File>() {
-            @Override
-            public int compare(File a, File b) {
-                return Long.compare(b.lastModified(), a.lastModified());
-            }
-        });
-        for (File f : files) {
-            if (!f.isFile() || !f.getName().endsWith(".csv")) continue;
-            List<Point> points = load(f, mode);
-            if (!points.isEmpty()) return points;
-        }
-        return new ArrayList<>();
-    }
-
     /**
      * Compact support report over the newest session files: row/mode counts,
      * the maximum-power row and up to a few outliers above the plausibility

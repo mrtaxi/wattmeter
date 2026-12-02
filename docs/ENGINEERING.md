@@ -83,10 +83,11 @@ Keep this file updated after every milestone.
 | 62 | Bounded root commands and watchdog worker (review #1) | done, root/watchdog verified on Ace 2 Pro; 0.6.16 |
 | 63 | Root toggle preflight and friendly vendor errors | done, verified on Ace 2 Pro + non-root O7; 0.6.17 |
 | 64 | Discharge always recorded; logging checkbox removed | done, verified on Ace 2 Pro; 0.6.18 |
-| Field test | 24 h run of build 0.6.18 on the Ace 2 Pro | restarted 2026-12-02 02:11 |
+| 65 | Chart run boundaries and live merge (review #3) | done, verified on Ace 2 Pro; 0.6.19 |
+| Field test | 24 h run of build 0.6.19 on the Ace 2 Pro | restarted 2026-12-02 02:45 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.18.apk`, 120,360 bytes, signed V3, package
+APK: `build/wattmeter-0.6.19.apk`, 124,456 bytes, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 Review #4 (calibration trust/EMA) was prototyped on 2026-12-01 and reverted
@@ -1870,7 +1871,53 @@ new session file contains a discharge row (`-0.78 W`, SOC 58, trusted). The
 charge chart still shows the 26–100 % run (38.9 min) and the discharge chart
 continued the same unplugged run (58–100 %, 6.2 h) across the install gap.
 
-## Field test (24 h, latest run 0.6.17, started 2026-12-01 23:50)
+## Stage 65 implementation (chart run boundaries and live merge)
+
+**Problem.** `RunLoader` filtered `trusted` and plausible rows before finding
+mode boundaries, so untrusted rows of the other mode could not break a run.
+It selected the mode by `charging`, so a plugged-but-not-charging row looked
+like discharge. It did not distinguish a continuous run from a new run when
+appending live points, and `SessionStore.latestWith` could bypass the
+boundary logic when no charge run was found.
+
+**Fix.**
+
+- New pure `RunBuilder` (`RunBuilderTest` offline). A run is a continuous
+  `plugged` block; session files are logging artifacts and are **not** run
+  boundaries. Boundaries use every parsed row, including untrusted and
+  implausible ones.
+- Charge runs split only on a gap longer than 30 minutes while still plugged
+  (a force-stop/reboot safety). Discharge runs do not split on time gaps:
+  Doze pauses are normal and are left to `ChartGap`.
+- The chart points are built after the boundaries: charge plots
+  `charging=true`, discharge plots `plugged=false`; `trusted` and
+  `PowerEngine.plausible` filter only the points.
+- Selection keeps the latest run with a SOC span of at least 2 points and at
+  least 2 plotted points; if none qualifies, it falls back to the latest run
+  with at least 2 points.
+- `SessionRow` now exposes `plugged`. `RunLoader.Result` carries `points`,
+  `plugged`, `lastFile` and `lastEpochMs`.
+- `MainActivity` appends live points only when the selected run is a
+  discharge, `lastFile` matches `SessionLog.activeFile()` and the live point
+  is newer. Otherwise the stored run is shown without live points; live is
+  shown alone only when no stored run exists.
+- `SessionStore.latestWith` is removed.
+- No changes to `PowerEngine`, calibration, the notification or the CSV
+  format.
+
+**Verification.** Eleven offline suites pass (230 checks). The real Ace
+sessions through `RunBuilder` select the charge run 26-100 % across 3 files
+(907 points) and the discharge run 100-62 % across 15 files (601 points), the
+same runs the current charts show. On the Ace 2 Pro, signed `0.6.19`
+(124,456 bytes, SHA-256
+`3d8c8cf522d53f4a4de5d3c3bc0c50807ce8b4bf7701d8683588b6dc90ffff8e`)
+installs over `0.6.18` with the same certificate. After the install the charge
+chart still shows 26-100 % / 38.9 min, the discharge chart continues
+100-52 % / 6.7 h across the gap, the service and notification run, and the new
+session writes discharge rows. The file-boundary and live-append behaviour is
+covered by `RunBuilderTest`.
+
+## Field test (24 h, latest run 0.6.19, started 2026-12-02 02:45)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
 current run uses 0.6.17 (versionCode 24); the checklist below still applies.

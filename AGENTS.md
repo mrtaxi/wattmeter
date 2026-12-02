@@ -59,7 +59,8 @@ Current published beta sequence:
 - `0.6.16` = 21st
 - `0.6.17` = 22nd
 - `0.6.18` = 23rd
-- next `0.6.19` = 24th
+- `0.6.19` = 24th
+- next `0.6.20` = 25th
 
 The 0.6.7 and 0.6.8 release notes were corrected to "Twelfth" and
 "Thirteenth" on 2026-12-01. Keep new release notes consistent with this
