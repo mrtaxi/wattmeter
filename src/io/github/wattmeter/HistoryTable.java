@@ -57,6 +57,8 @@ final class HistoryTable extends View {
                 textHeight(headerText), textHeight(cellText), dp(8));
         headerOffset = centerOffset(headerText);
         cellOffset = centerOffset(cellText);
+        setFocusable(true);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
     void setData(List<CellsHistoryFile.Row> rows, String[] headers) {
@@ -69,6 +71,16 @@ final class HistoryTable extends View {
             cellRows[i] = HistoryCells.row(row,
                     fmt.format(new Date(row.ms)),
                     TimeFmt.time(getContext(), row.ms));
+        }
+        if (n == 0) {
+            setContentDescription(getResources().getString(
+                    R.string.history_summary_empty));
+        } else {
+            String[] latest = cellRows[0];
+            setContentDescription(getResources().getString(
+                    R.string.history_summary, n,
+                    latest[0], latest[1], latest[2], latest[3],
+                    latest[4], latest[5], latest[6]));
         }
         xs = null;
         clip = null;

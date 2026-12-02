@@ -35,6 +35,7 @@ jobs:
             src/io/github/wattmeter/SparkSeries.java \
             src/io/github/wattmeter/SparkScale.java \
             src/io/github/wattmeter/SparkAxis.java \
+            src/io/github/wattmeter/ChartSummary.java \
             src/io/github/wattmeter/CellAge.java \
             src/io/github/wattmeter/CellsHistoryFile.java \
             src/io/github/wattmeter/HistoryCells.java \
@@ -49,6 +50,7 @@ jobs:
             tools/SparkSeriesTest.java \
             tools/SparkScaleTest.java \
             tools/SparkAxisTest.java \
+            tools/ChartSummaryTest.java \
             tools/HistoryCellsTest.java \
             tools/HistoryLayoutTest.java \
             tools/ClockRollbackTest.java \
@@ -65,6 +67,7 @@ jobs:
           java -cp tools/classes io.github.wattmeter.SparkSeriesTest
           java -cp tools/classes io.github.wattmeter.SparkScaleTest
           java -cp tools/classes io.github.wattmeter.SparkAxisTest
+          java -cp tools/classes io.github.wattmeter.ChartSummaryTest
           java -cp tools/classes io.github.wattmeter.HistoryCellsTest
           java -cp tools/classes io.github.wattmeter.HistoryLayoutTest
           java -cp tools/classes io.github.wattmeter.ClockRollbackTest

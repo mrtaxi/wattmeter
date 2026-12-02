@@ -81,6 +81,8 @@ final class SparkView extends View {
         unitHours = getResources().getString(R.string.unit_hours);
         unitMinutes = getResources().getString(R.string.unit_minutes);
         percentLabels = SparkScale.percentLabels();
+        setFocusable(true);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
     void setPoints(List<SessionStore.Point> pts, float fixedCeiling) {
@@ -88,10 +90,12 @@ final class SparkView extends View {
         int n = pts == null ? 0 : pts.size();
         double[] times = new double[n];
         float[] watts = new float[n];
+        int[] soc = new int[n];
         for (int i = 0; i < n; i++) {
             SessionStore.Point p = pts.get(i);
             times[i] = p.t;
             watts[i] = p.watts;
+            soc[i] = p.soc;
         }
         series = SparkSeries.build(times, watts, 160);
         gapLimit = gapLimit(times);
@@ -100,6 +104,20 @@ final class SparkView extends View {
                 : SparkScale.niceCeiling((float) series.peak);
         powerLabels = SparkScale.powerLabels(ceiling);
         timeAxis = SparkAxis.build(series.duration);
+        if (n == 0) {
+            setContentDescription(null);
+        } else {
+            ChartSummary.Summary summary = ChartSummary.build(
+                    soc, series.duration, series.peak);
+            String duration = summary.durationMinutes >= 60
+                    ? getResources().getString(R.string.dur_hour,
+                            summary.durationMinutes / 60.0)
+                    : getResources().getString(R.string.dur_min,
+                            summary.durationMinutes);
+            setContentDescription(getResources().getString(
+                    R.string.chart_summary, summary.socMin, summary.socMax,
+                    duration, summary.peakWatts));
+        }
         geometryDirty = true;
         invalidate();
     }

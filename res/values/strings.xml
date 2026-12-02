@@ -88,6 +88,9 @@
     <string name="axis_watts">W</string>
     <string name="unit_minutes">time, min</string>
     <string name="unit_hours">time, h</string>
+    <string name="chart_summary">Chart: %1$d–%2$d %%, %3$s, peak %4$.1f W</string>
+    <string name="history_summary">History, %1$d records; latest %2$s: %3$s/%4$s mAh, sum %5$s, FCC %6$s, SOH %7$s %%, cycles %8$s</string>
+    <string name="history_summary_empty">History: no records</string>
     <string name="low_data_title">low data</string>
     <string name="low_charge_sub" formatted="false">Charge from 10 % to 100 % to see the curve</string>
     <string name="low_discharge_sub">Let the phone discharge for a few percent to see the curve</string>

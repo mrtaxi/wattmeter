@@ -83,6 +83,9 @@
     <string name="axis_watts">Вт</string>
     <string name="unit_minutes">час, хв</string>
     <string name="unit_hours">час, год</string>
+    <string name="chart_summary">Графік: %1$d–%2$d %%, %3$s, пік %4$.1f Вт</string>
+    <string name="history_summary">Історія, записів: %1$d; остання %2$s: %3$s/%4$s мА·год, сума %5$s, FCC %6$s, SOH %7$s %%, цикли %8$s</string>
+    <string name="history_summary_empty">Історія: записів немає</string>
     <string name="low_data_title">мало даних</string>
     <string name="low_charge_sub" formatted="false">Проведіть заряджання з 10 % до 100 %, щоб побачити криву</string>
     <string name="low_discharge_sub">Дайте телефону розрядитися на кілька відсотків</string>
