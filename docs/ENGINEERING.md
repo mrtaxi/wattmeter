@@ -2016,8 +2016,8 @@ remaining app-level layout follow-up.
   logic.
 - Version 0.6.22 (versionCode 29).
 
-**Verification.** Eighteen offline suites pass (342 checks); CI is pending
-for the release commit. Two clean signed 0.6.22 builds are byte-identical:
+**Verification.** Eighteen offline suites pass (342 checks); CI run
+46850490314 is green. Two clean signed 0.6.22 builds are byte-identical:
 124,287 bytes, SHA-256
 `bd7bddebe4e2958e37834b8a5ef892512fac3eaa46c3b5d6e8d09c6f1cd1751f`.
 The APK installs over 0.6.21 on the Ace 2 Pro. At font scale 0.9 the Now tab
@@ -2169,10 +2169,11 @@ recorded-CSV replay harness stays local and is not part of the repository.
 
 Public repository: <https://github.com/mrtaxi/wattmeter>
 
-Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.21-beta1>
-(APK `wattmeter-0.6.21.apk`, 124,289 bytes, SHA-256
-`70ebe81b86dd7ec022a856dcf16b65e7039036457ddc6c8144b81e921f96c6e7`).
-Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.20-beta1>,
+Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.22-beta1>
+(APK `wattmeter-0.6.22.apk`, 124,287 bytes, SHA-256
+`bd7bddebe4e2958e37834b8a5ef892512fac3eaa46c3b5d6e8d09c6f1cd1751f`).
+Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.21-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.20-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.19-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.18-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.17-beta1>,
@@ -2223,8 +2224,9 @@ and is not counted. `0.6.6` was an internal bump and was never published.
 | 0.6.19 | 24 | published |
 | 0.6.20 | 25 | published |
 | 0.6.21 | 26 | published |
+| 0.6.22 | 27 | published |
 
-Next: `0.6.22` = 27.
+Next: `0.6.23` = 28.
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
