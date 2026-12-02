@@ -1862,7 +1862,7 @@ no practical storage benefit.
 
 **Verification.** All ten offline suites pass (176 checks). The signed
 `0.6.18` APK (120,360 bytes, SHA-256
-`cf004aadfea919cde8a295c00b1a02dad9108b5f36fb909a0ca5c0aebd299067`)
+`dae6d40f0d83b7805cab824692977398347cc7c04f1949ceda1a2c9156a4bdc4`)
 verifies V3 with the same certificate as 0.6.17 and installs over it. On the
 Ace 2 Pro the settings screen no longer shows the discharge checkbox, the
 retention and clear controls remain, the service restarted at 02:11, and the
@@ -2014,10 +2014,11 @@ recorded-CSV replay harness stays local and is not part of the repository.
 
 Public repository: <https://github.com/mrtaxi/wattmeter>
 
-Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.17-beta1>
-(APK `wattmeter-0.6.17.apk`, 124,456 bytes, SHA-256
-`072be1d4af3094e76f694cb1f3682a584d60886417998d4864347d623513d29a`).
-Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.16-beta1>,
+Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.18-beta1>
+(APK `wattmeter-0.6.18.apk`, 120,360 bytes, SHA-256
+`dae6d40f0d83b7805cab824692977398347cc7c04f1949ceda1a2c9156a4bdc4`).
+Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.17-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.16-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.10-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.9-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.8-beta1>,
@@ -2060,8 +2061,9 @@ and is not counted. `0.6.6` was an internal bump and was never published.
 | 0.6.15 | 20 | published |
 | 0.6.16 | 21 | published |
 | 0.6.17 | 22 | published |
+| 0.6.18 | 23 | published |
 
-Next: `0.6.18` = 23.
+Next: `0.6.19` = 24.
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
