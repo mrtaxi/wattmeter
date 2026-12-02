@@ -86,10 +86,11 @@ Keep this file updated after every milestone.
 | 65 | Chart run boundaries and live merge (review #3) | done, verified on Ace 2 Pro; 0.6.19 |
 | 66 | Reproducible, aligned, v3-only APK build (review #12b) | done, verified on Ace 2 Pro; 0.6.20 |
 | 67 | Low UI: cached drawing, sp text, TalkBack summaries | done, verified on Ace 2 Pro; 0.6.21 |
-| Field test | 24 h run of build 0.6.21 on the Ace 2 Pro | restarted 2026-12-02 04:16 |
+| 68 | Generic font-scale layout: Now rows and tab bar | done, verified on Ace 2 Pro; 0.6.22 |
+| Field test | 24 h run of build 0.6.22 on the Ace 2 Pro | restarted 2026-12-02 10:21 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.21.apk`, 124,289 bytes, signed V3, package
+APK: `build/wattmeter-0.6.22.apk`, 124,287 bytes, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 Review #4 (calibration trust/EMA) was prototyped on 2026-12-01 and reverted
@@ -1995,7 +1996,36 @@ tree reports localized summaries such as
 still wraps at font scale 2.0; that is outside this review item and remains a
 separate UI follow-up.
 
-## Field test (24 h, latest run 0.6.21, started 2026-12-02 04:16)
+## Stage 68 implementation (generic font-scale layout)
+
+**Problem.** At a large system font scale the Now-tab label/value rows
+wrapped mid-column and the bottom navigation put long labels on two lines.
+The chart and history table were already fixed in Stage 67; this is the
+remaining app-level layout follow-up.
+
+**Fix.**
+
+- New pure `NowRows` helper. Below a font scale of 1.2 the label and value
+  keep the aligned `%-13s` line; at 1.2 and above the value moves to its own
+  line, so long localized labels and values cannot collide.
+- Tab labels are single-line with an ellipsis fallback and auto-size between
+  8 and 13 sp. `налаштування` shrinks or ellipsizes instead of wrapping.
+- Settings and dialogs keep their normal wrapping; no fixed-width label
+  columns remain on the Now tab.
+- No changes to `PowerEngine`, CSV, notification, calibration or the run
+  logic.
+- Version 0.6.22 (versionCode 29).
+
+**Verification.** Eighteen offline suites pass (342 checks); CI is pending
+for the release commit. Two clean signed 0.6.22 builds are byte-identical:
+124,287 bytes, SHA-256
+`bd7bddebe4e2958e37834b8a5ef892512fac3eaa46c3b5d6e8d09c6f1cd1751f`.
+The APK installs over 0.6.21 on the Ace 2 Pro. At font scale 0.9 the Now tab
+keeps aligned rows and the full tab labels; at 1.3 and 2.0 the rows stack,
+the tab bar stays single-line (the settings label ellipsizes), and settings
+wrap without clipping. Charts and history are unchanged from 0.6.21.
+
+## Field test (24 h, latest run 0.6.22, started 2026-12-02 10:21)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
 current run uses 0.6.17 (versionCode 24); the checklist below still applies.

@@ -40,6 +40,7 @@ jobs:
             src/io/github/wattmeter/CellsHistoryFile.java \
             src/io/github/wattmeter/HistoryCells.java \
             src/io/github/wattmeter/HistoryLayout.java \
+            src/io/github/wattmeter/NowRows.java \
             src/io/github/wattmeter/CommandRunner.java \
             src/io/github/wattmeter/DayTimelineBuilder.java \
             tools/TrustedTest.java \
@@ -53,6 +54,7 @@ jobs:
             tools/ChartSummaryTest.java \
             tools/HistoryCellsTest.java \
             tools/HistoryLayoutTest.java \
+            tools/NowRowsTest.java \
             tools/ClockRollbackTest.java \
             tools/CellAgeTest.java \
             tools/MissingCounterTest.java \
@@ -70,6 +72,7 @@ jobs:
           java -cp tools/classes io.github.wattmeter.ChartSummaryTest
           java -cp tools/classes io.github.wattmeter.HistoryCellsTest
           java -cp tools/classes io.github.wattmeter.HistoryLayoutTest
+          java -cp tools/classes io.github.wattmeter.NowRowsTest
           java -cp tools/classes io.github.wattmeter.ClockRollbackTest
           java -cp tools/classes io.github.wattmeter.CellAgeTest
           java -cp tools/classes io.github.wattmeter.MissingCounterTest

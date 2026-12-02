@@ -23,7 +23,9 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -192,6 +194,11 @@ public class MainActivity extends Activity {
             TextView b = new TextView(this);
             b.setText(labels[i]);
             b.setTextSize(13f);
+            b.setSingleLine(true);
+            b.setMaxLines(1);
+            b.setEllipsize(TextUtils.TruncateAt.END);
+            b.setAutoSizeTextTypeUniformWithConfiguration(
+                    8, 13, 1, TypedValue.COMPLEX_UNIT_SP);
             b.setGravity(Gravity.CENTER);
             b.setPadding(0, dp(12), 0, dp(12));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
@@ -951,7 +958,11 @@ public class MainActivity extends Activity {
     }
 
     private void row(StringBuilder sb, int labelRes, String value) {
-        sb.append(String.format("%-13s %s%n", getString(labelRes), value));
+        NowRows.append(sb, getString(labelRes), value, stackedRows());
+    }
+
+    private boolean stackedRows() {
+        return getResources().getConfiguration().fontScale >= 1.2f;
     }
 
     // ---------------------------------------------------------------- charts
