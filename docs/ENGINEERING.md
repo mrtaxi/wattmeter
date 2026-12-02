@@ -1983,8 +1983,8 @@ no accessible text equivalent.
   focusable and update `contentDescription` when data changes.
 - No changes to `PowerEngine`, CSV, notification or calibration.
 
-**Verification.** Seventeen offline suites pass (339 checks); CI is pending
-for the release commit. Two clean signed 0.6.21 builds are byte-identical:
+**Verification.** Seventeen offline suites pass (339 checks); CI run
+46801531650 is green. Two clean signed 0.6.21 builds are byte-identical:
 124,289 bytes, SHA-256
 `70ebe81b86dd7ec022a856dcf16b65e7039036457ddc6c8144b81e921f96c6e7`.
 The APK installs over 0.6.20 on the Ace 2 Pro; charts and the history table
@@ -2139,10 +2139,11 @@ recorded-CSV replay harness stays local and is not part of the repository.
 
 Public repository: <https://github.com/mrtaxi/wattmeter>
 
-Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.20-beta1>
-(APK `wattmeter-0.6.20.apk`, 120,190 bytes, SHA-256
-`f3cfc40359bce9206c30f916c26db317b61be5fe95b5e0cfb70e1502f05ae0aa`).
-Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.19-beta1>,
+Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.21-beta1>
+(APK `wattmeter-0.6.21.apk`, 124,289 bytes, SHA-256
+`70ebe81b86dd7ec022a856dcf16b65e7039036457ddc6c8144b81e921f96c6e7`).
+Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.20-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.19-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.18-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.17-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.16-beta1>,
@@ -2191,8 +2192,9 @@ and is not counted. `0.6.6` was an internal bump and was never published.
 | 0.6.18 | 23 | published |
 | 0.6.19 | 24 | published |
 | 0.6.20 | 25 | published |
+| 0.6.21 | 26 | published |
 
-Next: `0.6.21` = 26.
+Next: `0.6.22` = 27.
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
