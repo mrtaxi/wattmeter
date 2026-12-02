@@ -84,10 +84,11 @@ Keep this file updated after every milestone.
 | 63 | Root toggle preflight and friendly vendor errors | done, verified on Ace 2 Pro + non-root O7; 0.6.17 |
 | 64 | Discharge always recorded; logging checkbox removed | done, verified on Ace 2 Pro; 0.6.18 |
 | 65 | Chart run boundaries and live merge (review #3) | done, verified on Ace 2 Pro; 0.6.19 |
-| Field test | 24 h run of build 0.6.19 on the Ace 2 Pro | restarted 2026-12-02 02:45 |
+| 66 | Reproducible, aligned, v3-only APK build (review #12b) | done, verified on Ace 2 Pro; 0.6.20 |
+| Field test | 24 h run of build 0.6.20 on the Ace 2 Pro | restarted 2026-12-02 03:14 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.19.apk`, 124,456 bytes, signed V3, package
+APK: `build/wattmeter-0.6.20.apk`, 120,190 bytes, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 Review #4 (calibration trust/EMA) was prototyped on 2026-12-01 and reverted
@@ -1905,7 +1906,7 @@ boundary logic when no charge run was found.
 - No changes to `PowerEngine`, calibration, the notification or the CSV
   format.
 
-**Verification.** Eleven offline suites pass (230 checks). The real Ace
+**Verification.** Eleven offline suites pass (234 checks). The real Ace
 sessions through `RunBuilder` select the charge run 26-100 % across 3 files
 (907 points) and the discharge run 100-62 % across 15 files (601 points), the
 same runs the current charts show. On the Ace 2 Pro, signed `0.6.19`
@@ -1917,7 +1918,41 @@ chart still shows 26-100 % / 38.9 min, the discharge chart continues
 session writes discharge rows. The file-boundary and live-append behaviour is
 covered by `RunBuilderTest`.
 
-## Field test (24 h, latest run 0.6.19, started 2026-12-02 02:45)
+## Stage 66 implementation (reproducible, aligned, v3-only APK)
+
+**Problem.** Two 0.6.18 builds from the same APK inputs produced different
+SHA-256 while every entry's data was identical. `classes.dex` and the v1
+`META-INF` files carried the build/sign wall-clock time; the v2/v3 signing
+block covers those ZIP timestamps, so the signature and the whole-file hash
+changed. Stored resources were also not 4-byte aligned, and the release
+toolchain was not pinned.
+
+**Fix.**
+
+- `classes.dex` is written with a fixed 1980-01-01 ZIP timestamp and fixed
+  attributes.
+- New `tools/align_apk.py` rewrites the APK before signing with fixed
+  timestamps and the standard zipalign extra field (`0xD935`); stored entries
+  are 4-byte aligned.
+- `apksigner` signs v2/v3 only (`--v1-signing-enabled false`,
+  `--v4-signing-enabled false`); minSdk 29 supports v3. The APK has no
+  `META-INF` signature files.
+- `build.sh` prints the aapt2/apksigner/Java versions and the android.jar/r8
+  hashes; optional `ANDROID_JAR_SHA256`/`R8_SHA256` checks pin the inputs.
+- CI adds `zipalign -c -v 4`, an unsigned two-build hash comparison and a
+  signed two-build comparison using a temporary RSA test key. The release
+  key is not needed for the reproducibility check.
+- Version 0.6.20 (versionCode 27).
+
+**Verification.** Two clean signed 0.6.20 builds are byte-identical:
+120,190 bytes, SHA-256
+`f3cfc40359bce9206c30f916c26db317b61be5fe95b5e0cfb70e1502f05ae0aa`.
+Two unsigned builds are also identical (`097a9346...`). All six stored
+entries are 4-byte aligned; `apksigner verify --verbose` reports v3 only with
+the existing certificate. The APK installs over 0.6.19 on the Ace 2 Pro; the
+service, notification, charts and CSV data are unchanged. CI is pending.
+
+## Field test (24 h, latest run 0.6.20, started 2026-12-02 03:14)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
 current run uses 0.6.17 (versionCode 24); the checklist below still applies.

@@ -146,3 +146,37 @@ jobs:
           grep -q 'res/xml/backup_rules.xml' <<< "$listing"
           grep -q 'res/xml/data_extraction_rules.xml' <<< "$listing"
           echo "backup policy ok"
+
+      - name: Check APK alignment
+        run: |
+          apk="$(find build -maxdepth 1 -name 'wattmeter-*-unsigned.apk' -print -quit)"
+          zipalign -c -v 4 "$apk"
+
+      - name: Reproducible unsigned build
+        env:
+          SKIP_SIGN: "1"
+        run: |
+          apk="$(find build -maxdepth 1 -name 'wattmeter-*-unsigned.apk' -print -quit)"
+          first="$(sha256sum "$apk" | awk '{print $1}')"
+          bash build.sh
+          second="$(sha256sum "$apk" | awk '{print $1}')"
+          test "$first" = "$second"
+          echo "unsigned reproducible: $first"
+
+      - name: Reproducible signed build
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" \
+            -storepass testpass -keypass testpass -alias test \
+            -keyalg RSA -keysize 2048 -validity 1 \
+            -dname "CN=Test" -noprompt
+          export KS_PASS=testpass
+          export KEYSTORE="$RUNNER_TEMP/test.jks"
+          export VERSION_CODE=1
+          export VERSION_NAME=repro
+          bash build.sh
+          apk="build/wattmeter-repro.apk"
+          first="$(sha256sum "$apk" | awk '{print $1}')"
+          bash build.sh
+          second="$(sha256sum "$apk" | awk '{print $1}')"
+          test "$first" = "$second"
+          echo "signed reproducible: $first"

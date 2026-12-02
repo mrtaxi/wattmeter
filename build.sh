@@ -12,23 +12,27 @@
 #   SDK        Android SDK root            (default: $HOME/android-sdk)
 #   ANDROID_JAR path to android.jar        (default: $SDK/platforms/android-34/android.jar)
 #   R8_JAR     path to r8.jar or d8.jar    (default: $SDK/r8.jar)
+#   ANDROID_JAR_SHA256 / R8_SHA256         optional expected hashes
+#   AAPT2 / APKSIGNER                      tool binaries (default: PATH)
 #   KEYSTORE   release keystore            (default: $HOME/keystore/wattmeter.jks)
 #   KEY_PASS   private-key password        (default: same as KS_PASS)
-#   VERSION_CODE / VERSION_NAME            (default: 1 / 0.1)
+#   VERSION_CODE / VERSION_NAME            (default: 27 / 0.6.20)
 
 set -euo pipefail
 cd "$(dirname "$0")"
 
 MIN_SDK=29
 TARGET_SDK=34
-VERSION_CODE="${VERSION_CODE:-26}"
-VERSION_NAME="${VERSION_NAME:-0.6.19}"
+VERSION_CODE="${VERSION_CODE:-27}"
+VERSION_NAME="${VERSION_NAME:-0.6.20}"
 
 SDK="${SDK:-$HOME/android-sdk}"
 ANDROID_JAR="${ANDROID_JAR:-$SDK/platforms/android-34/android.jar}"
 R8_JAR="${R8_JAR:-$SDK/r8.jar}"
 KEYSTORE="${KEYSTORE:-$HOME/keystore/wattmeter.jks}"
 SKIP_SIGN="${SKIP_SIGN:-0}"
+AAPT2="${AAPT2:-aapt2}"
+APKSIGNER="${APKSIGNER:-apksigner}"
 
 for f in "$ANDROID_JAR" "$R8_JAR"; do
   if [ ! -f "$f" ]; then
@@ -36,6 +40,18 @@ for f in "$ANDROID_JAR" "$R8_JAR"; do
     exit 1
   fi
 done
+
+check_sha() {
+  local file="$1" expected="$2" label="$3"
+  if [ -n "$expected" ]; then
+    if ! printf '%s  %s\n' "$expected" "$file" | sha256sum -c - >/dev/null; then
+      echo "$label SHA-256 mismatch: $file" >&2
+      exit 1
+    fi
+  fi
+}
+check_sha "$ANDROID_JAR" "${ANDROID_JAR_SHA256:-}" "android.jar"
+check_sha "$R8_JAR" "${R8_SHA256:-}" "R8"
 
 OUT=build
 BASE_APK="$OUT/base.apk"
@@ -55,11 +71,18 @@ fi
 rm -rf "$OUT" gen classes dex
 mkdir -p "$OUT" gen classes dex
 
+echo "==> toolchain"
+"$AAPT2" version
+"$APKSIGNER" version
+java -version 2>&1 | head -1
+printf 'android.jar %s\n' "$(sha256sum "$ANDROID_JAR" | awk '{print $1}')"
+printf 'r8 %s\n' "$(sha256sum "$R8_JAR" | awk '{print $1}')"
+
 echo "==> resources"
-aapt2 compile --dir res -o "$OUT/res.zip"
+"$AAPT2" compile --dir res -o "$OUT/res.zip"
 
 echo "==> link"
-aapt2 link -o "$BASE_APK" \
+"$AAPT2" link -o "$BASE_APK" \
   -I "$ANDROID_JAR" \
   --manifest AndroidManifest.xml \
   --java gen \
@@ -84,24 +107,38 @@ echo "==> package"
 python3 - "$BASE_APK" dex/classes.dex <<'PY'
 import sys, zipfile
 apk, dex = sys.argv[1], sys.argv[2]
+with open(dex, "rb") as f:
+    data = f.read()
+info = zipfile.ZipInfo("classes.dex", (1980, 1, 1, 0, 0, 0))
+info.compress_type = zipfile.ZIP_DEFLATED
+info.create_system = 3
+info.external_attr = 0o644 << 16
 with zipfile.ZipFile(apk, "a", zipfile.ZIP_DEFLATED) as z:
-    z.write(dex, "classes.dex")
+    z.writestr(info, data)
 PY
+
+echo "==> align"
+python3 tools/align_apk.py "$BASE_APK" "$OUT/aligned.apk"
+mv "$OUT/aligned.apk" "$BASE_APK"
 
 if [ "$SKIP_SIGN" = "1" ]; then
   echo "==> unsigned (SKIP_SIGN=1)"
   cp "$BASE_APK" "$FINAL_APK"
 else
   echo "==> sign"
-  apksigner sign \
+  "$APKSIGNER" sign \
     --ks "$KEYSTORE" \
     --ks-pass env:KS_PASS \
     --key-pass env:KEY_PASS \
+    --v1-signing-enabled false \
+    --v2-signing-enabled true \
+    --v3-signing-enabled true \
+    --v4-signing-enabled false \
     --out "$FINAL_APK" \
     "$BASE_APK"
 
   echo "==> verify"
-  apksigner verify --print-certs "$FINAL_APK" | head -4
+  "$APKSIGNER" verify --print-certs "$FINAL_APK" | head -4
 fi
 ls -lh "$FINAL_APK"
 echo "==> done: $FINAL_APK"
