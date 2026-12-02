@@ -166,7 +166,10 @@ pass `ANDROID_JAR` explicitly.
 2. `PowerEngine` differentiates the charge counter over a window (60–120 s,
    because the LSB is about 2 mAh), applies a per-mode calibration factor and
    smooths the result. `CURRENT_NOW` is used only as a fallback and for unit
-   detection: values above 20 000 are treated as µA, otherwise mA.
+   detection. The engine starts from the 1:1 µA default; a value above 20 000
+   confirms µA. Low values are ambiguous and never latch mA, so a mA-only
+   device stays provisional until calibration settles; the µA default is
+   trusted on discharge.
 3. The UI marks a value with `≈` until the calibration has enough samples.
 4. With root, `RootReader` reads the OPLUS `power_supply`/`oplus_chg` files and
    `dmesg` for cell data; without root those cards stay empty.

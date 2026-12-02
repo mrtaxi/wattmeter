@@ -229,8 +229,8 @@ def render_markdown(data):
 
     lines += [
         "",
-        "The table and badges are generated weekly by "
-        "`.github/workflows/stats.yml` from the public GitHub API.",
+        "The table and badges are generated weekly and when a release is "
+        "published by `.github/workflows/stats.yml` from the public GitHub API.",
         "",
     ]
     return "\n".join(lines)

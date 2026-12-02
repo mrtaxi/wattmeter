@@ -46,4 +46,4 @@ Downloads are cumulative release-asset downloads, not unique users.
 | `v0.2-beta1` | 2026-11-29 | 2 | yes |
 | `v0.1-beta1` | 2026-11-29 | 2 | yes |
 
-The table and badges are generated weekly by `.github/workflows/stats.yml` from the public GitHub API.
+The table and badges are generated weekly and when a release is published by `.github/workflows/stats.yml` from the public GitHub API.

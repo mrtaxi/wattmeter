@@ -103,14 +103,16 @@ explicit human approval.
 
 ## Build and verification
 
-- `bash build.sh` must succeed. The offline tests are `TrustedTest`,
-  `SessionRowTest`, `ChartGapTest`, `ChartBucketTest`, `ClockRollbackTest`,
-  `CellAgeTest`, `MissingCounterTest`, `CellsHistoryTest`,
-  `DayTimelineTest` and `CommandRunnerTest`; CI runs all of them.
+- `bash build.sh` must succeed. The authoritative offline suite list is
+  `.github/workflows/test.yml`; it currently runs 18 suites (342 checks),
+  including `RunBuilderTest`, `SparkSeriesTest`, `SparkScaleTest`,
+  `SparkAxisTest`, `ChartSummaryTest`, `HistoryCellsTest`,
+  `HistoryLayoutTest` and `NowRowsTest`.
 - Use the existing signing key; never generate a new one for a release.
 - Verify the APK with `aapt2 dump badging` and `apksigner verify`, and compare
   the GitHub asset by SHA-256.
-- CI must be green. An unsigned Android smoke build is still missing (backlog).
+- CI must be green. It includes the unsigned Android smoke build, APK
+  inspection, zipalign check and both reproducibility comparisons.
 
 ## If something goes wrong
 

@@ -183,23 +183,27 @@ comes from the counter slope over the 180 s window.
 
 ## Architecture
 
-All sources live in `src/io/github/wattmeter/`:
+All sources live in `src/io/github/wattmeter/`. The main classes, grouped by
+responsibility:
 
 ```
-Snapshot.java        one reading (ts, mV, raw current, raw counter, level, temp, mode)
-PowerEngine.java     calibration, EMA, average power (no Android deps)
-SessionRow.java      one parsed session CSV row, header (no Android deps)
-SessionLog.java      writes the session CSV while the monitor runs
-SessionStore.java    reads sessions as Point(t minutes, soc, watts)
-LiveDischarge.java   in-memory discharge buffer (5000 points, no disk)
-SparkView.java       dual-axis chart: lime power bars + orange level line
-CsvProvider.java     read-only ContentProvider used for sharing the CSV
-Prefs.java           settings: root, fixed scale, retention
-RootReader.java      one su call: SOH, FCC, cycles, VOOC, bus voltage
-Notify.java          notification rendering
-MonitorService.java  specialUse foreground service
-MainActivity.java    three tabs: now / charts / settings
+Engine/data:     Snapshot, PowerEngine, CalibrationStore, CellAge
+Sessions:        SessionRow, SessionLog, SessionStore, LiveDischarge,
+                 RunBuilder, RunLoader
+Charts:          ChartGap, ChartBucket, SparkSeries, SparkScale, SparkAxis,
+                 ChartSummary, SparkView
+History:         CellsHistoryFile, CellsHistory, CellsStore, HistoryCells,
+                 HistoryLayout, HistoryTable
+Timeline:        DayTimelineBuilder, DayTimeline, RibbonView
+Service:         MonitorService, WatchdogJob, ChargingJob, BootReceiver,
+                 PowerReceiver, Notify
+UI/support:      MainActivity, NowRows, Prefs, RootReader, Diagnostics,
+                 DiagnosticsProvider, CsvProvider, Retention, CommandRunner,
+                 AppLocale, TimeFmt, ChargeProtocol
 ```
+
+The engine, session CSV, chart and history helpers are plain Java and are
+covered by the offline suites; the Android-facing classes sit around them.
 
 A local replay harness (`EngineTest.java`, not committed because it needs a
 recorded measurement CSV) replays a session through `PowerEngine`. It is not
@@ -2028,7 +2032,7 @@ wrap without clipping. Charts and history are unchanged from 0.6.21.
 ## Field test (24 h, latest run 0.6.22, started 2026-12-02 10:21)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.17 (versionCode 24); the checklist below still applies.
+current run uses 0.6.22 (versionCode 29); the checklist below still applies.
 
 Setup before the run:
 
@@ -2065,8 +2069,8 @@ the run; the 0.6.7 field test started at 15:49.
 
 ```
 Project      $HOME/wattmeter
-APK          <project>/build/wattmeter-0.1.apk
-Package      io.github.wattmeter   versionName 0.1   versionCode 1
+APK          <project>/build/wattmeter-0.6.22.apk
+Package      io.github.wattmeter   versionName 0.6.22   versionCode 29
 SDK jar      $ANDROID_SDK/platforms/android-34/android.jar
 d8 (r8)      $ANDROID_SDK/r8.jar
 Keystore     outside the repository; path and password come from the
@@ -2080,7 +2084,7 @@ Common commands:
 
 ```
 bash build.sh
-su -c "pm install -r build/wattmeter-0.1.apk"
+su -c "pm install -r build/wattmeter-0.6.22.apk"
 su -c "am start -n io.github.wattmeter/.MainActivity"
 su -c "am start-foreground-service -n io.github.wattmeter/.MonitorService"
 su -c "am force-stop io.github.wattmeter"
@@ -2105,48 +2109,12 @@ Layout: `../sdk/platform34/android-34-ext12/android.jar`, `../sdk/r8.jar`,
 the keystore path and password come from the `KEYSTORE` and `KS_PASS`
 environment variables; neither is stored in the script.
 
-Tests (pure Java, no Android, also run in CI):
-
-```
-mkdir -p tools/classes
-javac --release 8 -d tools/classes \
-    src/io/github/wattmeter/Snapshot.java \
-    src/io/github/wattmeter/PowerEngine.java \
-    src/io/github/wattmeter/SessionRow.java \
-    src/io/github/wattmeter/ChartGap.java \
-    src/io/github/wattmeter/ChartBucket.java \
-    src/io/github/wattmeter/CellAge.java \
-    src/io/github/wattmeter/CellsHistoryFile.java \
-    src/io/github/wattmeter/CommandRunner.java \
-    src/io/github/wattmeter/DayTimelineBuilder.java \
-    tools/TrustedTest.java tools/SessionRowTest.java tools/ChartGapTest.java \
-    tools/ChartBucketTest.java tools/ClockRollbackTest.java tools/CellAgeTest.java \
-    tools/MissingCounterTest.java tools/CellsHistoryTest.java \
-    tools/DayTimelineTest.java tools/CommandRunnerTest.java
-java -cp tools/classes io.github.wattmeter.TrustedTest
-java -cp tools/classes io.github.wattmeter.SessionRowTest
-java -cp tools/classes io.github.wattmeter.ChartGapTest
-java -cp tools/classes io.github.wattmeter.ChartBucketTest
-java -cp tools/classes io.github.wattmeter.ClockRollbackTest
-java -cp tools/classes io.github.wattmeter.CellAgeTest
-java -cp tools/classes io.github.wattmeter.MissingCounterTest
-java -cp tools/classes io.github.wattmeter.CellsHistoryTest
-java -cp tools/classes io.github.wattmeter.DayTimelineTest
-java -cp tools/classes io.github.wattmeter.CommandRunnerTest
-```
-
-`TrustedTest` covers the calibration trust rules (23 checks);
-`SessionRowTest` covers the session CSV contract (26 checks); `ChartGapTest`
-covers the line-break threshold (12 checks); `ChartBucketTest` covers the
-bucket guard (13 checks); `ClockRollbackTest` covers the monotonic-time split
-(12 checks); `CellAgeTest` covers the cell-sample age (9 checks);
-`MissingCounterTest` covers the counter-less display path (12 checks);
-`CellsHistoryTest` covers the cell-history write lock, old five-column files,
-crash-truncated lines and newest-first loading (27 checks); `DayTimelineTest`
-covers unsorted segments, merge-end growth, mode/gap splits, file order and
-blips (17 checks); `CommandRunnerTest` covers exit codes, merged stderr,
-bounded output, timeouts and a missing command (25 checks). The older
-recorded-CSV replay harness stays local and is not part of the repository.
+Tests (pure Java, no Android, also run in CI): the authoritative suite
+list is `.github/workflows/test.yml`; it currently runs 18 suites (342
+checks) covering engine/trust, session CSV, run boundaries, chart
+buckets/scales/axis, chart summaries, history formatting/layout, timeline,
+cell history and the command runner. The older recorded-CSV replay harness
+stays local and is not part of the repository.
 
 ### Toolchain pitfalls (already solved)
 
@@ -2178,6 +2146,11 @@ Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.21-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.18-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.17-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.16-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.15-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.14-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.13-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.12-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.11-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.10-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.9-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.8-beta1>,
@@ -2409,6 +2382,7 @@ Removed from the backlog:
 - Package name stays neutral (`io.github.wattmeter`); VOOC/SuperVOOC are
   trademarks and the engine is not protocol-specific.
 - Notification is the primary UI; the activity is secondary.
-- No AndroidX, no Kotlin, no Gradle: plain Java keeps the APK at ~17 KB and
-  the build at a few seconds on-device.
+- No AndroidX, no Kotlin, no Gradle: plain Java keeps the APK small (about
+  124 KB at 0.6.22; see the status line) and the build at a few seconds
+  on-device.
 - No custom `RemoteViews` in notifications: ColorOS restyles them.
