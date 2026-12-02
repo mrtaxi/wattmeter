@@ -1950,7 +1950,11 @@ toolchain was not pinned.
 Two unsigned builds are also identical (`097a9346...`). All six stored
 entries are 4-byte aligned; `apksigner verify --verbose` reports v3 only with
 the existing certificate. The APK installs over 0.6.19 on the Ace 2 Pro; the
-service, notification, charts and CSV data are unchanged. CI is pending.
+service, notification, charts and CSV data are unchanged. CI run 46793745276
+is green: `zipalign -c -v 4` passes, two unsigned builds match
+(`370f9aed...`), and two signed builds with a temporary RSA test key match
+(`008c02b7...`). The CI uses a different pinned toolchain, so its hashes
+differ from the local release; each toolchain is internally reproducible.
 
 ## Field test (24 h, latest run 0.6.20, started 2026-12-02 03:14)
 
