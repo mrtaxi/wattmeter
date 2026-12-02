@@ -65,6 +65,21 @@ The 0.6.7 and 0.6.8 release notes were corrected to "Twelfth" and
 "Thirteenth" on 2026-12-01. Keep new release notes consistent with this
 published sequence, and never repeat the skipped release.
 
+### Release follow-up and the stats workflow
+
+Publishing a release starts `.github/workflows/stats.yml`, which pushes
+`docs/STATS.md`, `docs/stats.json` and the badges to `main` with `[skip ci]`.
+The docs-pointer commit must not be made on a stale `main`:
+
+1. `git fetch origin main`
+2. `git merge-base --is-ancestor origin/main HEAD`; if it fails, sync first.
+3. Only then commit and push the docs pointer and beta-sequence updates.
+
+If the push is rejected because `origin/main` advanced, do not force and do
+not rebase a published branch. Inspect the divergence; a merge commit keeps
+both histories and pushes as a fast-forward. Rebase or force-push requires
+explicit human approval.
+
 ## Commit rules
 
 - Imperative subject, one purpose; include the version in the release commit.
