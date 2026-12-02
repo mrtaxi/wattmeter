@@ -82,10 +82,11 @@ Keep this file updated after every milestone.
 | 61 | Backup policy and diagnostics preview (review #11) | done, preview/share/cleanup verified on Ace 2 Pro; 0.6.15 |
 | 62 | Bounded root commands and watchdog worker (review #1) | done, root/watchdog verified on Ace 2 Pro; 0.6.16 |
 | 63 | Root toggle preflight and friendly vendor errors | done, verified on Ace 2 Pro + non-root O7; 0.6.17 |
-| Field test | 24 h run of build 0.6.17 on the Ace 2 Pro | restarted 2026-12-01 23:50 |
+| 64 | Discharge always recorded; logging checkbox removed | done, verified on Ace 2 Pro; 0.6.18 |
+| Field test | 24 h run of build 0.6.18 on the Ace 2 Pro | restarted 2026-12-02 02:11 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.17.apk`, 122 KB, signed V3, package
+APK: `build/wattmeter-0.6.18.apk`, 120,360 bytes, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 Review #4 (calibration trust/EMA) was prototyped on 2026-12-01 and reverted
@@ -184,12 +185,12 @@ All sources live in `src/io/github/wattmeter/`:
 Snapshot.java        one reading (ts, mV, raw current, raw counter, level, temp, mode)
 PowerEngine.java     calibration, EMA, average power (no Android deps)
 SessionRow.java      one parsed session CSV row, header (no Android deps)
-SessionLog.java      writes the session CSV while the cable is plugged in
+SessionLog.java      writes the session CSV while the monitor runs
 SessionStore.java    reads sessions as Point(t minutes, soc, watts)
 LiveDischarge.java   in-memory discharge buffer (5000 points, no disk)
 SparkView.java       dual-axis chart: lime power bars + orange level line
 CsvProvider.java     read-only ContentProvider used for sharing the CSV
-Prefs.java           settings: root, fixed scale, log discharge
+Prefs.java           settings: root, fixed scale, retention
 RootReader.java      one su call: SOH, FCC, cycles, VOOC, bus voltage
 Notify.java          notification rendering
 MonitorService.java  specialUse foreground service
@@ -336,10 +337,10 @@ Decision: the discharge graph is a live view, not an archive.
   while unplugged, cleared on service start and on every plug event. No disk
   access.
 - `Prefs.logDischarge`: optional CSV logging of discharge, **default off**
-  (changed to **on** in Stage 45).
-  When off, the session file is closed on unplug and contains charge only.
+  (changed to **on** in Stage 45, removed in Stage 64; discharge is always
+  recorded now).
 - `SessionLog` rotates on every plug event, so each file is one charge session
-  plus, if enabled, the following discharge.
+  plus the following discharge (always recorded since Stage 64).
 - Graph: checkbox "показывать разряд"; falls back to the charge curve when the
   live buffer and the file have no discharge rows.
 - `SparkView` now draws bars instead of a line, because a short session can sit
@@ -1838,6 +1839,37 @@ On the non-rooted OnePlus 7, 0.6.17 showed the checking state, kept root off
 and displayed the "Root unavailable" dialog; the raw `su` exception no longer
 appears on the Now tab.
 
+## Stage 64 implementation (discharge always recorded)
+
+**Problem.** Discharge logging was optional. When it was off, the session file
+was closed on unplug and contained charge rows only, so the chart had to merge
+charge runs across unplug/replug cycles; the empty state also depended on the
+checkbox. The option added a second data model and a second service branch for
+no practical storage benefit.
+
+**Fix.**
+
+- `MonitorService` always keeps one session open while the service runs. It
+  still starts a fresh file on every plug event and on service start, and
+  `onDestroy` still closes it.
+- `Prefs.logDischarge`, the `log_discharge` preference, the settings checkbox
+  and the `discharge_logging_hint` string are removed. Retention and manual
+  clearing remain.
+- Diagnostics reports `discharge_logging=always`; the support report no longer
+  reads the removed preference.
+- Existing installs that stored `log_discharge=false` now record discharge;
+  the stale key is ignored. The behavior change is noted in the release notes.
+
+**Verification.** All ten offline suites pass (176 checks). The signed
+`0.6.18` APK (120,360 bytes, SHA-256
+`cf004aadfea919cde8a295c00b1a02dad9108b5f36fb909a0ca5c0aebd299067`)
+verifies V3 with the same certificate as 0.6.17 and installs over it. On the
+Ace 2 Pro the settings screen no longer shows the discharge checkbox, the
+retention and clear controls remain, the service restarted at 02:11, and the
+new session file contains a discharge row (`-0.78 W`, SOC 58, trusted). The
+charge chart still shows the 26–100 % run (38.9 min) and the discharge chart
+continued the same unplugged run (58–100 %, 6.2 h) across the install gap.
+
 ## Field test (24 h, latest run 0.6.17, started 2026-12-01 23:50)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
@@ -1847,8 +1879,7 @@ Setup before the run:
 
 - monitor started, root granted forever, battery-optimisation exemption
   granted (`cmd deviceidle whitelist` shows the package);
-- enable "писати розряд у CSV": the discharge chart otherwise lives in RAM
-  and is lost if the process is killed or restarted.
+- discharge logging is always on since Stage 64; no checkbox to enable.
 
 What the test should answer:
 
@@ -1862,8 +1893,9 @@ Known limits during the run:
 
 - the live discharge buffer holds 5000 points (~10 h at the observed update
   rate); older points are dropped from the chart, while the CSV keeps them;
-- the discharge chart falls back to the **latest** session file only, so a new
-  plug rotates the file and the previous discharge curve stops being shown;
+- the discharge chart rebuilds the last meaningful run from the session files;
+  a new plug starts a new run, so the previous discharge curve is no longer
+  selected;
 - do not reinstall the app during the test: `pm install -r` kills the service.
 
 After the test: inspect `dumpsys activity services`, the notification record,

@@ -64,7 +64,6 @@
     <string name="exempt_needed">ColorOS може зупиняти монітор у фоні. Дозвольте роботу без оптимізації батареї, інакше сповіщення може зникнути через кілька хвилин із вимкненим екраном.</string>
     <string name="allow_background">Дозволити фонову роботу</string>
 
-    <string name="log_discharge">писати розряд у CSV</string>
     <string name="fixed_scale">Фіксована шкала (100 Вт)</string>
     <string name="share_csv">Поділитися CSV</string>
 
@@ -121,7 +120,6 @@
     <string name="boot_prompt_title">Монітор був увімкнений</string>
     <string name="boot_prompt_text">Натисніть, щоб запустити монітор</string>
     <string name="boot_prompt_action">Увімкнути</string>
-    <string name="discharge_logging_hint">Увімкніть запис розряду в налаштуваннях, щоб зберігати історію</string>
     <string name="watchdog_toggle">Перезапускати при зупинці</string>
     <string name="autostart_button">Дозволити автозапуск OPLUS</string>
     <string name="diag_service">сервіс</string>

@@ -109,7 +109,7 @@ final class Diagnostics {
 
         sb.append("\n[settings]\n");
         sb.append("fixed_scale=").append(Prefs.fixedScale(c)).append('\n');
-        sb.append("log_discharge=").append(Prefs.logDischarge(c)).append('\n');
+        sb.append("discharge_logging=always\n");
         sb.append("watchdog=").append(Prefs.watchdog(c)).append('\n');
         sb.append("power_start=").append(Prefs.powerStart(c)).append('\n');
         sb.append("want_running=").append(Prefs.wantRunning(c)).append('\n');

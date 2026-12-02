@@ -98,7 +98,6 @@ public class MainActivity extends Activity {
     // settings
     private Button rootButton;
     private CheckBox fixedBox;
-    private CheckBox logDischargeBox;
     private Button retentionButton;
     private TextView retentionStats;
     private Button clearButton;
@@ -602,17 +601,6 @@ public class MainActivity extends Activity {
         });
         card.addView(fixedBox);
 
-        logDischargeBox = new CheckBox(this);
-        logDischargeBox.setText(R.string.log_discharge);
-        logDischargeBox.setChecked(Prefs.logDischarge(this));
-        logDischargeBox.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Prefs.setLogDischarge(MainActivity.this, isChecked);
-            }
-        });
-        card.addView(logDischargeBox);
-
         retentionButton = new Button(this);
         retentionButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1042,9 +1030,7 @@ public class MainActivity extends Activity {
         boolean dischargePlaceholder = dischargeEmpty || dischargeSpan < 2;
         if (dischargeEmpty) {
             emptyDischargeTitle.setText(R.string.no_data_yet);
-            emptyDischargeSub.setText(Prefs.logDischarge(this)
-                    ? R.string.empty_discharge_sub
-                    : R.string.discharge_logging_hint);
+            emptyDischargeSub.setText(R.string.empty_discharge_sub);
         } else {
             emptyDischargeTitle.setText(R.string.low_data_title);
             emptyDischargeSub.setText(R.string.low_discharge_sub);

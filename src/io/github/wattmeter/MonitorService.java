@@ -168,9 +168,7 @@ public class MonitorService extends Service {
             session.start(this);
             LiveDischarge.clear();
         }
-        boolean record = s.plugged || Prefs.logDischarge(this);
-        if (!session.isOpen() && record) session.start(this);
-        if (!s.plugged && !record) session.stop();
+        if (!session.isOpen()) session.start(this);
         if (engine.hasPower() && PowerEngine.plausible(engine.getPowerW())) {
             boolean trusted = engine.isTrusted();
             session.add(s, engine.getPowerW(), trusted);

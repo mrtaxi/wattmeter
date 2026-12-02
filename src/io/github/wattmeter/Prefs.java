@@ -8,7 +8,6 @@ final class Prefs {
     private static final String FILE = "settings";
     private static final String KEY_ROOT = "root_vendor";
     private static final String KEY_FIXED = "fixed_scale";
-    private static final String KEY_LOG_DISCHARGE = "log_discharge";
     private static final String KEY_WANT_RUNNING = "want_running";
     private static final String KEY_WATCHDOG = "watchdog";
     private static final String KEY_LAST_WD = "last_watchdog";
@@ -42,17 +41,6 @@ final class Prefs {
     static void setFixedScale(Context c, boolean on) {
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
                 .edit().putBoolean(KEY_FIXED, on).apply();
-    }
-
-    /** Whether discharge rows are written to the session CSV. */
-    static boolean logDischarge(Context c) {
-        return c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-                .getBoolean(KEY_LOG_DISCHARGE, true);
-    }
-
-    static void setLogDischarge(Context c, boolean on) {
-        c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-                .edit().putBoolean(KEY_LOG_DISCHARGE, on).apply();
     }
 
     static boolean wantRunning(Context c) {

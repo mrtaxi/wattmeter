@@ -69,7 +69,6 @@
     <string name="exempt_needed">ColorOS may stop the monitor in the background. Allow unrestricted battery use, otherwise the notification may disappear after a few minutes with the screen off.</string>
     <string name="allow_background">Allow background work</string>
 
-    <string name="log_discharge">log discharge to CSV</string>
     <string name="fixed_scale">Fixed scale (100 W)</string>
     <string name="share_csv">Share CSV</string>
 
@@ -126,7 +125,6 @@
     <string name="boot_prompt_title">Monitor was running</string>
     <string name="boot_prompt_text">Tap to start the monitor</string>
     <string name="boot_prompt_action">Start</string>
-    <string name="discharge_logging_hint">Enable discharge logging in settings to keep the history</string>
     <string name="watchdog_toggle">Restart if stopped</string>
     <string name="autostart_button">Allow OPLUS autostart</string>
     <string name="diag_service">service</string>

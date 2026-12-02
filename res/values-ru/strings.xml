@@ -64,7 +64,6 @@
     <string name="exempt_needed">ColorOS может останавливать монитор в фоне. Разрешите работу без оптимизации батареи, иначе уведомление может пропасть после нескольких минут с погашенным экраном.</string>
     <string name="allow_background">Разрешить фоновую работу</string>
 
-    <string name="log_discharge">писать разряд в CSV</string>
     <string name="fixed_scale">Фиксированная шкала (100 Вт)</string>
     <string name="share_csv">Поделиться CSV</string>
 
@@ -121,7 +120,6 @@
     <string name="boot_prompt_title">Монитор был включён</string>
     <string name="boot_prompt_text">Нажмите, чтобы запустить монитор</string>
     <string name="boot_prompt_action">Включить</string>
-    <string name="discharge_logging_hint">Включите запись разряда в настройках, чтобы сохранять историю</string>
     <string name="watchdog_toggle">Перезапускать при остановке</string>
     <string name="autostart_button">Разрешить автозапуск OPLUS</string>
     <string name="diag_service">сервис</string>
