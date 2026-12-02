@@ -32,8 +32,13 @@ jobs:
             src/io/github/wattmeter/RunBuilder.java \
             src/io/github/wattmeter/ChartGap.java \
             src/io/github/wattmeter/ChartBucket.java \
+            src/io/github/wattmeter/SparkSeries.java \
+            src/io/github/wattmeter/SparkScale.java \
+            src/io/github/wattmeter/SparkAxis.java \
             src/io/github/wattmeter/CellAge.java \
             src/io/github/wattmeter/CellsHistoryFile.java \
+            src/io/github/wattmeter/HistoryCells.java \
+            src/io/github/wattmeter/HistoryLayout.java \
             src/io/github/wattmeter/CommandRunner.java \
             src/io/github/wattmeter/DayTimelineBuilder.java \
             tools/TrustedTest.java \
@@ -41,6 +46,11 @@ jobs:
             tools/RunBuilderTest.java \
             tools/ChartGapTest.java \
             tools/ChartBucketTest.java \
+            tools/SparkSeriesTest.java \
+            tools/SparkScaleTest.java \
+            tools/SparkAxisTest.java \
+            tools/HistoryCellsTest.java \
+            tools/HistoryLayoutTest.java \
             tools/ClockRollbackTest.java \
             tools/CellAgeTest.java \
             tools/MissingCounterTest.java \
@@ -52,6 +62,11 @@ jobs:
           java -cp tools/classes io.github.wattmeter.RunBuilderTest
           java -cp tools/classes io.github.wattmeter.ChartGapTest
           java -cp tools/classes io.github.wattmeter.ChartBucketTest
+          java -cp tools/classes io.github.wattmeter.SparkSeriesTest
+          java -cp tools/classes io.github.wattmeter.SparkScaleTest
+          java -cp tools/classes io.github.wattmeter.SparkAxisTest
+          java -cp tools/classes io.github.wattmeter.HistoryCellsTest
+          java -cp tools/classes io.github.wattmeter.HistoryLayoutTest
           java -cp tools/classes io.github.wattmeter.ClockRollbackTest
           java -cp tools/classes io.github.wattmeter.CellAgeTest
           java -cp tools/classes io.github.wattmeter.MissingCounterTest
