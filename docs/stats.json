@@ -1,6 +1,6 @@
 {
   "repository": "mrtaxi/wattmeter",
-  "generated_at": "2026-12-02T03:19:29+00:00",
+  "generated_at": "2026-12-02T09:24:56+00:00",
   "snapshots": [
     {
       "date": "2026-11-29",
@@ -82,9 +82,10 @@
       "forks": 0,
       "watchers": 0,
       "open_issues": 0,
-      "downloads": 77,
+      "downloads": 80,
       "release_downloads": {
-        "v0.6.21-beta1": 0,
+        "v0.6.22-beta1": 0,
+        "v0.6.21-beta1": 3,
         "v0.6.20-beta1": 4,
         "v0.6.19-beta1": 2,
         "v0.6.18-beta1": 2,
@@ -112,7 +113,7 @@
         "v0.2-beta1": 2,
         "v0.1-beta1": 2
       },
-      "commits_week": 134
+      "commits_week": 137
     }
   ],
   "commit_activity": [
@@ -326,20 +327,34 @@
     },
     {
       "week": 1795996800,
-      "total": 134
+      "total": 137
     }
   ],
   "releases": [
+    {
+      "tag": "v0.6.22-beta1",
+      "name": "Wattmeter 0.6.22 beta 1",
+      "published_at": "2026-12-02T09:24:41Z",
+      "prerelease": true,
+      "downloads": 0,
+      "assets": [
+        {
+          "name": "wattmeter-0.6.22.apk",
+          "downloads": 0,
+          "size": 124287
+        }
+      ]
+    },
     {
       "tag": "v0.6.21-beta1",
       "name": "Wattmeter 0.6.21 beta 1",
       "published_at": "2026-12-02T03:19:16Z",
       "prerelease": true,
-      "downloads": 0,
+      "downloads": 3,
       "assets": [
         {
           "name": "wattmeter-0.6.21.apk",
-          "downloads": 0,
+          "downloads": 3,
           "size": 124289
         }
       ]
