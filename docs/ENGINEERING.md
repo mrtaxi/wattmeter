@@ -85,10 +85,11 @@ Keep this file updated after every milestone.
 | 64 | Discharge always recorded; logging checkbox removed | done, verified on Ace 2 Pro; 0.6.18 |
 | 65 | Chart run boundaries and live merge (review #3) | done, verified on Ace 2 Pro; 0.6.19 |
 | 66 | Reproducible, aligned, v3-only APK build (review #12b) | done, verified on Ace 2 Pro; 0.6.20 |
-| Field test | 24 h run of build 0.6.20 on the Ace 2 Pro | restarted 2026-12-02 03:14 |
+| 67 | Low UI: cached drawing, sp text, TalkBack summaries | done, verified on Ace 2 Pro; 0.6.21 |
+| Field test | 24 h run of build 0.6.21 on the Ace 2 Pro | restarted 2026-12-02 04:16 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.20.apk`, 120,190 bytes, signed V3, package
+APK: `build/wattmeter-0.6.21.apk`, 124,289 bytes, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 Review #4 (calibration trust/EMA) was prototyped on 2026-12-01 and reverted
@@ -1956,7 +1957,45 @@ is green: `zipalign -c -v 4` passes, two unsigned builds match
 (`008c02b7...`). The CI uses a different pinned toolchain, so its hashes
 differ from the local release; each toolchain is internally reproducible.
 
-## Field test (24 h, latest run 0.6.20, started 2026-12-02 03:14)
+## Stage 67 implementation (low UI: cached drawing and TalkBack)
+
+**Problem.** `SparkView.onDraw` rebuilt bucket arrays and formatted axis
+labels on every frame; `HistoryTable.onDraw` allocated a `float[]`, a rounded
+`Path`, a `String[]` and formatted every row on every frame. Both used `dp`
+for text, so the system font scale was ignored. Both are Canvas views with
+no accessible text equivalent.
+
+**Fix.**
+
+- Pure helpers with offline tests: `SparkSeries` (bucket average/peak),
+  `SparkScale` (ceiling/labels), `SparkAxis` (time step/labels),
+  `HistoryCells` (row strings), `HistoryLayout` (row height and column
+  fitting), `ChartSummary` (SOC range for TalkBack).
+- `SparkView` caches buckets, peak, labels, geometry and the level path;
+  `onDraw` only draws cached data. Text uses `sp`; margins adapt to the
+  measured labels.
+- `HistoryTable` caches column positions, the rounded clip and the formatted
+  rows; column widths follow the measured content and the text shrinks only
+  when the full table would not fit. Text uses `sp`; row height follows the
+  font metrics.
+- Localized TalkBack summaries in EN/RU/UK: `chart_summary` for
+  `SparkView` and `history_summary` for `HistoryTable`; both views are
+  focusable and update `contentDescription` when data changes.
+- No changes to `PowerEngine`, CSV, notification or calibration.
+
+**Verification.** Seventeen offline suites pass (339 checks); CI is pending
+for the release commit. Two clean signed 0.6.21 builds are byte-identical:
+124,289 bytes, SHA-256
+`70ebe81b86dd7ec022a856dcf16b65e7039036457ddc6c8144b81e921f96c6e7`.
+The APK installs over 0.6.20 on the Ace 2 Pro; charts and the history table
+render without clipping at font scale 0.9, 1.3 and 2.0, and the accessibility
+tree reports localized summaries such as
+`Графік: 26–100 %, 38,9 хв, пік 50,2 Вт` and
+`Історія, записів: 8; остання ...`. The generic Now-tab/bottom-nav layout
+still wraps at font scale 2.0; that is outside this review item and remains a
+separate UI follow-up.
+
+## Field test (24 h, latest run 0.6.21, started 2026-12-02 04:16)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
 current run uses 0.6.17 (versionCode 24); the checklist below still applies.
