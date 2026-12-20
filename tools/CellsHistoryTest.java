@@ -26,6 +26,7 @@ public final class CellsHistoryTest {
         duplicateIsThrottled();
         oldFiveColumnFileStillLoads();
         loadReturnsNewestFirstAndHonorsLimit();
+        loadAllReturnsOldestFirst();
         partialTrailingLineIsIgnored();
         concurrentWritersKeepEveryRow();
         cleanup();
@@ -97,6 +98,22 @@ public final class CellsHistoryTest {
         check("newest row first", 2440, rows.get(0).q1);
         check("second newest row", 2430, rows.get(1).q1);
         check("third newest row", 2420, rows.get(2).q1);
+    }
+
+    private static void loadAllReturnsOldestFirst() throws Exception {
+        File f = tempFile();
+        Files.write(f.toPath(), Arrays.asList(
+                "epoch_ms,qmax1,qmax2,fcc,soh",
+                "1000,2400,2410,4300,91",
+                "2000,2401,2411,4311,91,120"));
+        List<CellsHistoryFile.Row> rows = CellsHistoryFile.loadAll(f);
+        check("loadAll includes old and new", 2, rows.size());
+        check("loadAll oldest first", 1000, rows.get(0).ms);
+        check("loadAll legacy cycles", -1, rows.get(0).cycles);
+        check("loadAll newest last", 2000, rows.get(1).ms);
+        check("loadAll new cycles", 120, rows.get(1).cycles);
+        check("loadAll missing file", 0,
+                CellsHistoryFile.loadAll(new File(f.getParentFile(), "missing.csv")).size());
     }
 
     private static void partialTrailingLineIsIgnored() throws Exception {

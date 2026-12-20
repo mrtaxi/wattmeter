@@ -63,7 +63,8 @@ your phone added.
   the vendor battery log, without treating `voocchg_ing` as proof of VOOC;
 - pack voltage for 2S batteries (`cell × 2 = pack`);
 - CSV session recording with configurable retention (30 days by default),
-  manual cleanup and a share action;
+  manual cleanup and a share action, plus full cell-history CSV export from
+  the History tab;
 - foreground service with a notification, a JobScheduler watchdog, boot
   restore and start-on-charger;
 - English, Russian and Ukrainian UI; Android 13+ per-app language picker;

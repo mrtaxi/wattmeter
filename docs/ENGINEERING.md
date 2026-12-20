@@ -87,10 +87,11 @@ Keep this file updated after every milestone.
 | 66 | Reproducible, aligned, v3-only APK build (review #12b) | done, verified on Ace 2 Pro; 0.6.20 |
 | 67 | Low UI: cached drawing, sp text, TalkBack summaries | done, verified on Ace 2 Pro; 0.6.21 |
 | 68 | Generic font-scale layout: Now rows and tab bar | done, verified on Ace 2 Pro; 0.6.22 |
+| 69 | History tab full CSV export | done, verified on Ace 2 Pro; 0.6.23 |
 | Field test | 24 h run of build 0.6.22 on the Ace 2 Pro | restarted 2026-12-02 10:21 |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.22.apk`, 124,287 bytes, signed V3, package
+APK: `build/wattmeter-0.6.23.apk`, 128,382 bytes, signed V3, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 Review #4 (calibration trust/EMA) was prototyped on 2026-12-01 and reverted
@@ -193,13 +194,13 @@ Sessions:        SessionRow, SessionLog, SessionStore, LiveDischarge,
 Charts:          ChartGap, ChartBucket, SparkSeries, SparkScale, SparkAxis,
                  ChartSummary, SparkView
 History:         CellsHistoryFile, CellsHistory, CellsStore, HistoryCells,
-                 HistoryLayout, HistoryTable
+                 HistoryLayout, HistoryTable, HistoryCsv, HistoryCsvExport
 Timeline:        DayTimelineBuilder, DayTimeline, RibbonView
 Service:         MonitorService, WatchdogJob, ChargingJob, BootReceiver,
                  PowerReceiver, Notify
 UI/support:      MainActivity, NowRows, Prefs, RootReader, Diagnostics,
-                 DiagnosticsProvider, CsvProvider, Retention, CommandRunner,
-                 AppLocale, TimeFmt, ChargeProtocol
+                 DiagnosticsProvider, CsvProvider, HistoryCsvProvider,
+                 Retention, CommandRunner, AppLocale, TimeFmt, ChargeProtocol
 ```
 
 The engine, session CSV, chart and history helpers are plain Java and are
@@ -2029,6 +2030,47 @@ keeps aligned rows and the full tab labels; at 1.3 and 2.0 the rows stack,
 the tab bar stays single-line (the settings label ellipsizes), and settings
 wrap without clipping. Charts and history are unchanged from 0.6.21.
 
+## Stage 69 implementation (history CSV export)
+
+**Problem.** The History tab showed only the 100 newest vendor cell samples
+(newest first) and had no way to get the full history off the phone. The
+Charts-tab CSV share exports only the latest session.
+
+**Fix.**
+
+- New pure `HistoryCsv` formats the complete `files/history/cells.csv`
+  oldest to newest with header
+  `time_iso,epoch_ms,qmax1_mah,qmax2_mah,sum_mah,fcc_mah,soh_pct,cycles`.
+  `time_iso` is local ISO 8601 with UTC offset
+  (`yyyy-MM-dd'T'HH:mm:ssXXX`); `epoch_ms` keeps the exact timestamp;
+  `sum_mah` is qmax1+qmax2; legacy rows without cycles export an empty
+  cycles field.
+- `CellsHistoryFile.loadAll()` returns all rows in append order; the existing
+  `load(f, limit)` keeps the newest-first table behavior unchanged.
+- The History tab adds a `Share history CSV` button after the table. It is
+  disabled for empty history and re-checks emptiness on the worker before
+  writing, so no empty file is created.
+- A background worker snapshots all rows to
+  `no_backup/history-export/wattmeter-history-YYYYMMDD-HHMMSS-SSS.csv`.
+  `HistoryCsvProvider` (`io.github.wattmeter.historycsv`, not exported,
+  read-only, URI read grant) serves it to the system `ACTION_SEND` chooser
+  with `text/csv`; no storage permission and no SAF picker.
+- Export snapshots older than 24 h are cleaned on app start alongside
+  diagnostics.
+- No changes to the stored `cells.csv`, power calculation, calibration,
+  session runs or notification.
+- Version 0.6.23 (versionCode 30).
+
+**Verification.** Nineteen offline suites pass (361 checks); CI is pending
+for the release commit. Two clean signed 0.6.23 builds are byte-identical:
+128,382 bytes, SHA-256
+`6eb10cb0b92e8916e15975af5fa37d82b272f96e73e955f8596a6a883b3e0a00`.
+The APK installs over 0.6.22 on the Ace 2 Pro. The History tab shows the
+existing table and the new share button; the share sheet shows
+`wattmeter-history-20261220-183919-039.csv`. The snapshot contained all 81
+existing history rows (82 lines including the header), oldest first,
+matching the stored file; no crashes in logcat. Same signing key.
+
 ## Field test (24 h, latest run 0.6.22, started 2026-12-02 10:21)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
@@ -2069,8 +2111,8 @@ the run; the 0.6.7 field test started at 15:49.
 
 ```
 Project      $HOME/wattmeter
-APK          <project>/build/wattmeter-0.6.22.apk
-Package      io.github.wattmeter   versionName 0.6.22   versionCode 29
+APK          <project>/build/wattmeter-0.6.23.apk
+Package      io.github.wattmeter   versionName 0.6.23   versionCode 30
 SDK jar      $ANDROID_SDK/platforms/android-34/android.jar
 d8 (r8)      $ANDROID_SDK/r8.jar
 Keystore     outside the repository; path and password come from the
@@ -2084,7 +2126,7 @@ Common commands:
 
 ```
 bash build.sh
-su -c "pm install -r build/wattmeter-0.6.22.apk"
+su -c "pm install -r build/wattmeter-0.6.23.apk"
 su -c "am start -n io.github.wattmeter/.MainActivity"
 su -c "am start-foreground-service -n io.github.wattmeter/.MonitorService"
 su -c "am force-stop io.github.wattmeter"

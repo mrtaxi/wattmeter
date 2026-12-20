@@ -71,6 +71,10 @@
 
     <string name="fixed_scale">Fixed scale (100 W)</string>
     <string name="share_csv">Share CSV</string>
+    <string name="history_share_csv">Share history CSV</string>
+    <string name="history_csv_subject">Wattmeter history</string>
+    <string name="history_export_collecting">Preparing history CSV…</string>
+    <string name="history_export_failed">Could not create the history CSV</string>
 
     <string name="tab_now">now</string>
     <string name="tab_charts">charts</string>

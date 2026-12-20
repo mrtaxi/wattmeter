@@ -126,6 +126,8 @@ public class MainActivity extends Activity {
     private HistoryTable historyTable;
     private TextView historyEmpty;
     private TextView historyHint;
+    private Button historyShareButton;
+    private boolean historyBusy;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {        @Override
         public void onReceive(Context context, Intent intent) {
@@ -151,8 +153,9 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 Diagnostics.cleanup(getApplicationContext());
+                HistoryCsvExport.cleanup(getApplicationContext());
             }
-        }, "diagnostics-cleanup").start();
+        }, "export-cleanup").start();
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -512,6 +515,21 @@ public class MainActivity extends Activity {
         historyTable = new HistoryTable(this, null);
         historyTable.setVisibility(View.GONE);
         root.addView(historyTable);
+
+        historyShareButton = new Button(this);
+        historyShareButton.setText(R.string.history_share_csv);
+        historyShareButton.setEnabled(false);
+        historyShareButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                shareHistoryCsv();
+            }
+        });
+        LinearLayout.LayoutParams shareParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        shareParams.topMargin = dp(12);
+        root.addView(historyShareButton, shareParams);
         return root;
     }
 
@@ -523,6 +541,9 @@ public class MainActivity extends Activity {
         historyHint.setVisibility(root ? View.VISIBLE : View.GONE);
         historyEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         historyTable.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (historyShareButton != null) {
+            historyShareButton.setEnabled(!empty && !historyBusy);
+        }
         if (empty) {
             historyEmpty.setText(root ? R.string.history_waiting_root
                     : R.string.history_no_root);
@@ -537,6 +558,58 @@ public class MainActivity extends Activity {
                 getString(R.string.hist_soh),
                 getString(R.string.hist_cycles)
         });
+    }
+
+    private void shareHistoryCsv() {
+        if (historyBusy) return;
+        historyBusy = true;
+        if (historyShareButton != null) historyShareButton.setEnabled(false);
+        Toast.makeText(this, R.string.history_export_collecting, Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final List<CellsHistoryFile.Row> rows = CellsHistory.loadAll(MainActivity.this);
+                if (rows.isEmpty()) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            historyBusy = false;
+                            Toast.makeText(MainActivity.this,
+                                    R.string.history_empty, Toast.LENGTH_SHORT).show();
+                            renderHistory();
+                        }
+                    });
+                    return;
+                }
+                final File f = HistoryCsvExport.write(MainActivity.this, rows);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        historyBusy = false;
+                        if (f == null) {
+                            Toast.makeText(MainActivity.this,
+                                    R.string.history_export_failed, Toast.LENGTH_LONG).show();
+                            renderHistory();
+                            return;
+                        }
+                        try {
+                            Intent send = new Intent(Intent.ACTION_SEND)
+                                    .setType("text/csv")
+                                    .putExtra(Intent.EXTRA_STREAM, HistoryCsvProvider.uriFor(f))
+                                    .putExtra(Intent.EXTRA_SUBJECT,
+                                            getString(R.string.history_csv_subject))
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(Intent.createChooser(send,
+                                    getString(R.string.history_share_csv)));
+                        } catch (Throwable t) {
+                            Toast.makeText(MainActivity.this,
+                                    R.string.history_export_failed, Toast.LENGTH_LONG).show();
+                        }
+                        renderHistory();
+                    }
+                });
+            }
+        }, "history-export").start();
     }
 
     private View buildSettingsTab() {

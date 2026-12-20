@@ -66,6 +66,10 @@
 
     <string name="fixed_scale">Фіксована шкала (100 Вт)</string>
     <string name="share_csv">Поділитися CSV</string>
+    <string name="history_share_csv">Поділитися CSV історії</string>
+    <string name="history_csv_subject">Історія Wattmeter</string>
+    <string name="history_export_collecting">Готую CSV історії…</string>
+    <string name="history_export_failed">Не вдалося створити CSV історії</string>
 
     <string name="tab_now">зараз</string>
     <string name="tab_charts">графіки</string>

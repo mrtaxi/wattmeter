@@ -24,4 +24,8 @@ final class CellsHistory {
     static List<CellsHistoryFile.Row> load(Context c, int limit) {
         return CellsHistoryFile.load(file(c), limit);
     }
+
+    static List<CellsHistoryFile.Row> loadAll(Context c) {
+        return CellsHistoryFile.loadAll(file(c));
+    }
 }

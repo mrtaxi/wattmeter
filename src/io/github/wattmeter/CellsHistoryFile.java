@@ -74,33 +74,45 @@ final class CellsHistoryFile {
     /** Newest first, at most {@code limit} rows. */
     static List<Row> load(File f, int limit) {
         synchronized (LOCK) {
-            List<Row> all = new ArrayList<>();
-            if (!f.isFile()) return all;
-            try (BufferedReader r = new BufferedReader(new FileReader(f))) {
-                String line;
-                while ((line = r.readLine()) != null) {
-                    String[] v = line.split(",");
-                    if (v.length < 5) continue;
-                    try {
-                        int cycles = v.length >= 6
-                                ? Integer.parseInt(v[5].trim()) : -1;
-                        all.add(new Row(Long.parseLong(v[0].trim()),
-                                Integer.parseInt(v[1].trim()),
-                                Integer.parseInt(v[2].trim()),
-                                Integer.parseInt(v[3].trim()),
-                                Integer.parseInt(v[4].trim()),
-                                cycles));
-                    } catch (NumberFormatException ignored) {
-                    }
-                }
-            } catch (Exception ignored) {
-            }
+            List<Row> all = parseRows(f);
             List<Row> out = new ArrayList<>();
             for (int i = all.size() - 1; i >= 0 && out.size() < limit; i--) {
                 out.add(all.get(i));
             }
             return out;
         }
+    }
+
+    /** All rows in append order (oldest first). */
+    static List<Row> loadAll(File f) {
+        synchronized (LOCK) {
+            return parseRows(f);
+        }
+    }
+
+    private static List<Row> parseRows(File f) {
+        List<Row> all = new ArrayList<>();
+        if (!f.isFile()) return all;
+        try (BufferedReader r = new BufferedReader(new FileReader(f))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                String[] v = line.split(",");
+                if (v.length < 5) continue;
+                try {
+                    int cycles = v.length >= 6
+                            ? Integer.parseInt(v[5].trim()) : -1;
+                    all.add(new Row(Long.parseLong(v[0].trim()),
+                            Integer.parseInt(v[1].trim()),
+                            Integer.parseInt(v[2].trim()),
+                            Integer.parseInt(v[3].trim()),
+                            Integer.parseInt(v[4].trim()),
+                            cycles));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return all;
     }
 
     /** Keeps a crash-truncated last line separate from the next appended row. */

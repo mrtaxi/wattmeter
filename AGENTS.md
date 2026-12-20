@@ -63,7 +63,8 @@ Current published beta sequence:
 - `0.6.20` = 25th
 - `0.6.21` = 26th
 - `0.6.22` = 27th
-- next `0.6.23` = 28th
+- `0.6.23` = 28th
+- next `0.6.24` = 29th
 
 The 0.6.7 and 0.6.8 release notes were corrected to "Twelfth" and
 "Thirteenth" on 2026-12-01. Keep new release notes consistent with this
@@ -104,10 +105,10 @@ explicit human approval.
 ## Build and verification
 
 - `bash build.sh` must succeed. The authoritative offline suite list is
-  `.github/workflows/test.yml`; it currently runs 18 suites (342 checks),
+  `.github/workflows/test.yml`; it currently runs 19 suites (361 checks),
   including `RunBuilderTest`, `SparkSeriesTest`, `SparkScaleTest`,
   `SparkAxisTest`, `ChartSummaryTest`, `HistoryCellsTest`,
-  `HistoryLayoutTest` and `NowRowsTest`.
+  `HistoryLayoutTest`, `HistoryCsvTest` and `NowRowsTest`.
 - Use the existing signing key; never generate a new one for a release.
 - Verify the APK with `aapt2 dump badging` and `apksigner verify`, and compare
   the GitHub asset by SHA-256.
