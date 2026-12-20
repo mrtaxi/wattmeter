@@ -1,6 +1,6 @@
 {
   "repository": "mrtaxi/wattmeter",
-  "generated_at": "2026-12-14T03:04:43+00:00",
+  "generated_at": "2026-12-20T17:44:55+00:00",
   "snapshots": [
     {
       "date": "2026-11-29",
@@ -192,6 +192,46 @@
         "v0.1-beta1": 2
       },
       "commits_week": 0
+    },
+    {
+      "date": "2026-12-20",
+      "stars": 0,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 0,
+      "downloads": 104,
+      "release_downloads": {
+        "v0.6.23-beta1": 0,
+        "v0.6.22-beta1": 24,
+        "v0.6.21-beta1": 3,
+        "v0.6.20-beta1": 4,
+        "v0.6.19-beta1": 2,
+        "v0.6.18-beta1": 2,
+        "v0.6.17-beta1": 4,
+        "v0.6.16-beta1": 3,
+        "v0.6.15-beta1": 2,
+        "v0.6.14-beta1": 3,
+        "v0.6.13-beta1": 3,
+        "v0.6.12-beta1": 3,
+        "v0.6.11-beta1": 3,
+        "v0.6.10-beta1": 3,
+        "v0.6.9-beta1": 3,
+        "v0.6.8-beta1": 1,
+        "v0.6.7-beta1": 4,
+        "v0.6.5-beta1": 4,
+        "v0.6.4-beta1": 4,
+        "v0.6.3-beta1": 4,
+        "v0.6.2-beta1": 4,
+        "v0.6.1-beta1": 4,
+        "v0.6-beta1": 3,
+        "v0.5-beta1": 2,
+        "v0.4-beta1": 3,
+        "v0.3.1-beta1": 3,
+        "v0.3-beta1": 2,
+        "v0.2-beta1": 2,
+        "v0.1-beta1": 2
+      },
+      "commits_week": 2
     }
   ],
   "commit_activity": [
@@ -405,20 +445,34 @@
     },
     {
       "week": 1797206400,
-      "total": 0
+      "total": 2
     }
   ],
   "releases": [
+    {
+      "tag": "v0.6.23-beta1",
+      "name": "Wattmeter 0.6.23 beta 1",
+      "published_at": "2026-12-20T17:44:36Z",
+      "prerelease": true,
+      "downloads": 0,
+      "assets": [
+        {
+          "name": "wattmeter-0.6.23.apk",
+          "downloads": 0,
+          "size": 128382
+        }
+      ]
+    },
     {
       "tag": "v0.6.22-beta1",
       "name": "Wattmeter 0.6.22 beta 1",
       "published_at": "2026-12-02T09:24:41Z",
       "prerelease": true,
-      "downloads": 23,
+      "downloads": 24,
       "assets": [
         {
           "name": "wattmeter-0.6.22.apk",
-          "downloads": 23,
+          "downloads": 24,
           "size": 124287
         }
       ]
