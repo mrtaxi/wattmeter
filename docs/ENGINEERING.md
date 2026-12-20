@@ -88,7 +88,7 @@ Keep this file updated after every milestone.
 | 67 | Low UI: cached drawing, sp text, TalkBack summaries | done, verified on Ace 2 Pro; 0.6.21 |
 | 68 | Generic font-scale layout: Now rows and tab bar | done, verified on Ace 2 Pro; 0.6.22 |
 | 69 | History tab full CSV export | done, verified on Ace 2 Pro; 0.6.23 |
-| 70 | History CSV diagnostic metadata | local + Ace 2 Pro verified; CI pending; 0.6.24 |
+| 70 | History CSV diagnostic metadata | done, verified on Ace 2 Pro; 0.6.24 |
 | Field test | 24 h run of build 0.6.24 on the Ace 2 Pro | not started; prior 0.6.22 run stale |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
@@ -2108,7 +2108,8 @@ with new diagnostic columns blank as expected. No new history row was
 triggered during the smoke check because the current values were within the
 existing duplicate threshold. The live cells card showed its source sample
 was about 53 hours old, confirming why recording sample age is useful. No
-crash was found in logcat. CI is pending.
+crash was found in logcat. CI run 50664533322 is green
+(`trusted-test` and `android-smoke`).
 
 ## Field test (24 h, latest prior run 0.6.22, started 2026-12-02 10:21)
 
@@ -2220,10 +2221,11 @@ stays local and is not part of the repository.
 
 Public repository: <https://github.com/mrtaxi/wattmeter>
 
-Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.23-beta1>
-(APK `wattmeter-0.6.23.apk`, 128,382 bytes, SHA-256
-`6eb10cb0b92e8916e15975af5fa37d82b272f96e73e955f8596a6a883b3e0a00`).
-Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.22-beta1>,
+Latest beta: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.24-beta1>
+(APK `wattmeter-0.6.24.apk`, 128,383 bytes, SHA-256
+`7b6183810818152e5041a67d121a5fc5a49c0444877fe32e9d672115b07e282f`).
+Previous: <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.23-beta1>,
+<https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.22-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.21-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.20-beta1>,
 <https://github.com/mrtaxi/wattmeter/releases/tag/v0.6.19-beta1>,
@@ -2283,8 +2285,9 @@ and is not counted. `0.6.6` was an internal bump and was never published.
 | 0.6.21 | 26 | published |
 | 0.6.22 | 27 | published |
 | 0.6.23 | 28 | published |
+| 0.6.24 | 29 | published |
 
-Next: `0.6.24` = 29.
+Next: `0.6.25` = 30.
 
 - Layout: `src/`, `res/`, `build.sh`, `docs/ENGINEERING.md`, `docs/images/`,
   `icon/`, `README.md`, `LICENSE`. The private working log is gitignored.
