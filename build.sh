@@ -16,15 +16,15 @@
 #   AAPT2 / APKSIGNER                      tool binaries (default: PATH)
 #   KEYSTORE   release keystore            (default: $HOME/keystore/wattmeter.jks)
 #   KEY_PASS   private-key password        (default: same as KS_PASS)
-#   VERSION_CODE / VERSION_NAME            (default: 30 / 0.6.23)
+#   VERSION_CODE / VERSION_NAME            (default: 31 / 0.6.24)
 
 set -euo pipefail
 cd "$(dirname "$0")"
 
 MIN_SDK=29
 TARGET_SDK=34
-VERSION_CODE="${VERSION_CODE:-30}"
-VERSION_NAME="${VERSION_NAME:-0.6.23}"
+VERSION_CODE="${VERSION_CODE:-31}"
+VERSION_NAME="${VERSION_NAME:-0.6.24}"
 
 SDK="${SDK:-$HOME/android-sdk}"
 ANDROID_JAR="${ANDROID_JAR:-$SDK/platforms/android-34/android.jar}"

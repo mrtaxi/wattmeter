@@ -32,19 +32,20 @@ public final class HistoryCsvTest {
     }
 
     private static void headerAndRows() {
-        CellsHistoryFile.Row a = new CellsHistoryFile.Row(0, 2482, 2472, 4346, 87, 1176);
+        CellsHistoryFile.Row a = new CellsHistoryFile.Row(0, 2482, 2472,
+                4346, 87, 1176, 12, 99900123, 5000);
         CellsHistoryFile.Row b = new CellsHistoryFile.Row(1000, 10, 15, 20, 30, 5);
         String csv = HistoryCsv.format(Arrays.asList(a, b), ZoneOffset.UTC);
         List<String> lines = Arrays.asList(csv.split("\n", -1));
         check("header", HistoryCsv.HEADER, lines.get(0));
         check("first row",
-                "1970-01-01T00:00:00Z,0,2482,2472,4954,4346,87,1176",
+                "1970-01-01T00:00:00Z,0,2482,2472,4954,4346,87,1176,12,99900123,5000",
                 lines.get(1));
         check("second row",
-                "1970-01-01T00:00:01Z,1000,10,15,25,20,30,5",
+                "1970-01-01T00:00:01Z,1000,10,15,25,20,30,5,,,",
                 lines.get(2));
         check("row order preserved", 2, lines.size() - 2);
-        check("header exact fields", 8,
+        check("header exact fields", 11,
                 HistoryCsv.HEADER.split(",", -1).length);
     }
 
@@ -52,21 +53,23 @@ public final class HistoryCsvTest {
         CellsHistoryFile.Row r = new CellsHistoryFile.Row(0, 1, 2, 3, 4, 5);
         String csv = HistoryCsv.format(Arrays.asList(r), ZoneOffset.ofHours(2));
         String[] lines = csv.split("\n", -1);
-        check("offset time", "1970-01-01T02:00:00+02:00,0,1,2,3,3,4,5", lines[1]);
+        check("offset time", "1970-01-01T02:00:00+02:00,0,1,2,3,3,4,5,,,", lines[1]);
     }
 
     private static void legacyMissingCyclesExportsEmptyField() {
         CellsHistoryFile.Row r = new CellsHistoryFile.Row(0, 1, 2, 3, 4, -1);
         String csv = HistoryCsv.format(Arrays.asList(r), ZoneOffset.UTC);
         String[] lines = csv.split("\n", -1);
-        check("missing cycles empty", "1970-01-01T00:00:00Z,0,1,2,3,3,4,", lines[1]);
+        check("missing cycles and diagnostics empty",
+                "1970-01-01T00:00:00Z,0,1,2,3,3,4,,,,", lines[1]);
     }
 
     private static void zeroCyclesExportsEmptyField() {
         CellsHistoryFile.Row r = new CellsHistoryFile.Row(0, 1, 2, 3, 4, 0);
         String csv = HistoryCsv.format(Arrays.asList(r), ZoneOffset.UTC);
         String[] lines = csv.split("\n", -1);
-        check("zero cycles empty", "1970-01-01T00:00:00Z,0,1,2,3,3,4,", lines[1]);
+        check("zero cycles and diagnostics empty",
+                "1970-01-01T00:00:00Z,0,1,2,3,3,4,,,,", lines[1]);
     }
 
     private static void emptyHistoryStillHasHeaderOnly() {
@@ -84,7 +87,8 @@ public final class HistoryCsvTest {
         HistoryCsv.write(out, Arrays.asList(r), ZoneOffset.UTC);
         List<String> lines = Files.readAllLines(out.toPath(), StandardCharsets.UTF_8);
         check("written header", HistoryCsv.HEADER, lines.get(0));
-        check("written row", "1970-01-01T00:00:01Z,1000,7,8,15,9,10,11", lines.get(1));
+        check("written row", "1970-01-01T00:00:01Z,1000,7,8,15,9,10,11,,,",
+                lines.get(1));
         check("written line count", 2, lines.size());
     }
 

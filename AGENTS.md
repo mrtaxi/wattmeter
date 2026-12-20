@@ -64,7 +64,8 @@ Current published beta sequence:
 - `0.6.21` = 26th
 - `0.6.22` = 27th
 - `0.6.23` = 28th
-- next `0.6.24` = 29th
+- `0.6.24` = 29th
+- next `0.6.25` = 30th
 
 The 0.6.7 and 0.6.8 release notes were corrected to "Twelfth" and
 "Thirteenth" on 2026-12-01. Keep new release notes consistent with this
@@ -105,7 +106,7 @@ explicit human approval.
 ## Build and verification
 
 - `bash build.sh` must succeed. The authoritative offline suite list is
-  `.github/workflows/test.yml`; it currently runs 19 suites (361 checks),
+  `.github/workflows/test.yml`; it currently runs 19 suites (371 checks),
   including `RunBuilderTest`, `SparkSeriesTest`, `SparkScaleTest`,
   `SparkAxisTest`, `ChartSummaryTest`, `HistoryCellsTest`,
   `HistoryLayoutTest`, `HistoryCsvTest` and `NowRowsTest`.

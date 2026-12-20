@@ -25,6 +25,7 @@ public final class CellsHistoryTest {
         emptyFileGetsHeaderAndRow();
         duplicateIsThrottled();
         oldFiveColumnFileStillLoads();
+        oldSixColumnHeaderIsUpgraded();
         loadReturnsNewestFirstAndHonorsLimit();
         loadAllReturnsOldestFirst();
         partialTrailingLineIsIgnored();
@@ -41,7 +42,8 @@ public final class CellsHistoryTest {
 
     private static void emptyFileGetsHeaderAndRow() throws Exception {
         File f = tempFile();
-        CellsHistoryFile.record(f, 1000, 2400, 2410, 4300, 91, 120);
+        CellsHistoryFile.record(f, 1000, 2400, 2410, 4300, 91, 120,
+                17, 9876543, 5000);
         List<String> lines = Files.readAllLines(f.toPath());
         check("header written", CellsHistoryFile.HEADER, lines.get(0));
         check("one data row", 2, lines.size());
@@ -55,6 +57,9 @@ public final class CellsHistoryTest {
         check("row fcc", 4300, r.fcc);
         check("row soh", 91, r.soh);
         check("row cycles", 120, r.cycles);
+        check("row sample age", 17, r.sampleAgeSec);
+        check("row dmesg uptime ms", 9876543, r.dmesgUptimeMs);
+        check("row design", 5000, r.design);
     }
 
     private static void duplicateIsThrottled() throws Exception {
@@ -78,12 +83,32 @@ public final class CellsHistoryTest {
         check("old rows load", 2, before.size());
         check("old rows have no cycles", -1, before.get(0).cycles);
 
-        CellsHistoryFile.record(f, 3000, 2500, 2510, 4400, 92, 121);
+        CellsHistoryFile.record(f, 3000, 2500, 2510, 4400, 92, 121,
+                3, 3000000, 5000);
         List<CellsHistoryFile.Row> after = CellsHistoryFile.load(f, 10);
         check("new row appended", 3, after.size());
         check("new row cycles", 121, after.get(0).cycles);
-        check("old header retained", "epoch_ms,qmax1,qmax2,fcc,soh",
+        check("legacy header upgraded", CellsHistoryFile.HEADER,
                 Files.readAllLines(f.toPath()).get(0));
+        List<CellsHistoryFile.Row> migrated = CellsHistoryFile.loadAll(f);
+        check("legacy row diagnostics absent", -1, migrated.get(0).sampleAgeSec);
+        check("new row diagnostics kept", 5000, migrated.get(2).design);
+    }
+
+    private static void oldSixColumnHeaderIsUpgraded() throws Exception {
+        File f = tempFile();
+        Files.write(f.toPath(), Arrays.asList(
+                "epoch_ms,qmax1,qmax2,fcc,soh,cycles",
+                "1000,2400,2410,4300,91,120"));
+        CellsHistoryFile.record(f, 2000, 2500, 2510, 4400, 92, 121,
+                8, 7654321, 5000);
+
+        List<String> lines = Files.readAllLines(f.toPath());
+        check("six-column header upgraded", CellsHistoryFile.HEADER, lines.get(0));
+        List<CellsHistoryFile.Row> rows = CellsHistoryFile.loadAll(f);
+        check("old six-column row retained", 2, rows.size());
+        check("old six-column diagnostic missing", -1, rows.get(0).design);
+        check("new six-column file row has age", 8, rows.get(1).sampleAgeSec);
     }
 
     private static void loadReturnsNewestFirstAndHonorsLimit() throws Exception {
@@ -110,6 +135,7 @@ public final class CellsHistoryTest {
         check("loadAll includes old and new", 2, rows.size());
         check("loadAll oldest first", 1000, rows.get(0).ms);
         check("loadAll legacy cycles", -1, rows.get(0).cycles);
+        check("loadAll legacy diagnostics", -1, rows.get(0).sampleAgeSec);
         check("loadAll newest last", 2000, rows.get(1).ms);
         check("loadAll new cycles", 120, rows.get(1).cycles);
         check("loadAll missing file", 0,

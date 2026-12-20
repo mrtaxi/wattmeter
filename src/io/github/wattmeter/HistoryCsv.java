@@ -16,7 +16,8 @@ import java.util.Locale;
 final class HistoryCsv {
 
     static final String HEADER =
-            "time_iso,epoch_ms,qmax1_mah,qmax2_mah,sum_mah,fcc_mah,soh_pct,cycles";
+            "time_iso,epoch_ms,qmax1_mah,qmax2_mah,sum_mah,fcc_mah,soh_pct,cycles,"
+                    + "sample_age_s,dmesg_uptime_ms,design_mah";
 
     private static final DateTimeFormatter ISO =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US);
@@ -56,6 +57,12 @@ final class HistoryCsv {
                 .append(row.fcc).append(',')
                 .append(row.soh).append(',');
         if (row.cycles > 0) sb.append(row.cycles);
+        sb.append(',');
+        if (row.sampleAgeSec >= 0) sb.append(row.sampleAgeSec);
+        sb.append(',');
+        if (row.dmesgUptimeMs >= 0) sb.append(row.dmesgUptimeMs);
+        sb.append(',');
+        if (row.design > 0) sb.append(row.design);
         sb.append('\n');
     }
 }

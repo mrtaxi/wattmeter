@@ -88,10 +88,12 @@ Keep this file updated after every milestone.
 | 67 | Low UI: cached drawing, sp text, TalkBack summaries | done, verified on Ace 2 Pro; 0.6.21 |
 | 68 | Generic font-scale layout: Now rows and tab bar | done, verified on Ace 2 Pro; 0.6.22 |
 | 69 | History tab full CSV export | done, verified on Ace 2 Pro; 0.6.23 |
-| Field test | 24 h run of build 0.6.22 on the Ace 2 Pro | restarted 2026-12-02 10:21 |
+| 70 | History CSV diagnostic metadata | local + Ace 2 Pro verified; CI pending; 0.6.24 |
+| Field test | 24 h run of build 0.6.24 on the Ace 2 Pro | not started; prior 0.6.22 run stale |
 | F-Droid | planned; 3-month rule, earliest 2027-02-28 | not submitted |
 
-APK: `build/wattmeter-0.6.23.apk`, 128,382 bytes, signed V3, package
+APK: `build/wattmeter-0.6.24.apk`, 128,383 bytes, signed V3, SHA-256
+`7b6183810818152e5041a67d121a5fc5a49c0444877fe32e9d672115b07e282f`, package
 `io.github.wattmeter`, minSdk 29, targetSdk 34.
 
 Review #4 (calibration trust/EMA) was prototyped on 2026-12-01 and reverted
@@ -2071,10 +2073,49 @@ existing table and the new share button; the share sheet shows
 existing history rows (82 lines including the header), oldest first,
 matching the stored file; no crashes in logcat. Same signing key.
 
-## Field test (24 h, latest run 0.6.22, started 2026-12-02 10:21)
+## Stage 70 implementation (history CSV diagnostic metadata)
+
+**Problem.** The full history export included the values that triggered a
+history row, but not the age or source timestamp of the kernel-log sample, nor
+the device's design capacity. Those fields are needed to distinguish a fresh
+`qmax` anomaly from a stale or transient vendor sample. The visible History
+table should remain unchanged.
+
+**Fix.**
+
+- When the existing history policy appends a row, also persist
+  `sample_age_s`, the source `dmesg` timestamp as `dmesg_uptime_ms`, and
+  `design_mah`. This does not add polls or change the current duplicate
+  suppression policy.
+- The internal history reader remains compatible with five- and six-column
+  files. On the first new row, recognized legacy headers are upgraded through
+  a same-directory temporary file; historical values are preserved and their
+  unavailable diagnostic fields remain empty on export.
+- The friendly History CSV adds `sample_age_s,dmesg_uptime_ms,design_mah`.
+  `time_iso`/`epoch_ms` remain the time Wattmeter recorded the row; the dmesg
+  uptime timestamp is monotonic time since boot, not a wall-clock date.
+- Unknown diagnostic values and pre-0.6.24 rows export as empty columns. The
+  visible table, qmax acceptance, sampling interval and storage permissions
+  are unchanged. Raw dmesg text is not included.
+- Version 0.6.24 (versionCode 31).
+
+**Verification.** Nineteen offline suites pass (371 checks). Two clean signed
+0.6.24 builds are byte-identical: 128,383 bytes, SHA-256
+`7b6183810818152e5041a67d121a5fc5a49c0444877fe32e9d672115b07e282f`.
+Installed over 0.6.23 on the Ace 2 Pro. The History table is unchanged; the
+share sheet opens and the exported 81 legacy rows have the 11-column schema,
+with new diagnostic columns blank as expected. No new history row was
+triggered during the smoke check because the current values were within the
+existing duplicate threshold. The live cells card showed its source sample
+was about 53 hours old, confirming why recording sample age is useful. No
+crash was found in logcat. CI is pending.
+
+## Field test (24 h, latest prior run 0.6.22, started 2026-12-02 10:21)
 
 The first 24 h run used build 0.1 (stage 13) and validated the service. The
-current run uses 0.6.22 (versionCode 29); the checklist below still applies.
+0.6.22 run is stale and was not rechecked on 2026-12-19. No new 24 h field
+test has started on 0.6.24; the release smoke check is separate. The checklist
+below still applies.
 
 Setup before the run:
 
@@ -2111,8 +2152,8 @@ the run; the 0.6.7 field test started at 15:49.
 
 ```
 Project      $HOME/wattmeter
-APK          <project>/build/wattmeter-0.6.23.apk
-Package      io.github.wattmeter   versionName 0.6.23   versionCode 30
+APK          <project>/build/wattmeter-0.6.24.apk
+Package      io.github.wattmeter   versionName 0.6.24   versionCode 31
 SDK jar      $ANDROID_SDK/platforms/android-34/android.jar
 d8 (r8)      $ANDROID_SDK/r8.jar
 Keystore     outside the repository; path and password come from the
@@ -2126,7 +2167,7 @@ Common commands:
 
 ```
 bash build.sh
-su -c "pm install -r build/wattmeter-0.6.23.apk"
+su -c "pm install -r build/wattmeter-0.6.24.apk"
 su -c "am start -n io.github.wattmeter/.MainActivity"
 su -c "am start-foreground-service -n io.github.wattmeter/.MonitorService"
 su -c "am force-stop io.github.wattmeter"
@@ -2152,7 +2193,7 @@ the keystore path and password come from the `KEYSTORE` and `KS_PASS`
 environment variables; neither is stored in the script.
 
 Tests (pure Java, no Android, also run in CI): the authoritative suite
-list is `.github/workflows/test.yml`; it currently runs 18 suites (342
+list is `.github/workflows/test.yml`; it currently runs 19 suites (371
 checks) covering engine/trust, session CSV, run boundaries, chart
 buckets/scales/axis, chart summaries, history formatting/layout, timeline,
 cell history and the command runner. The older recorded-CSV replay harness

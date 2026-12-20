@@ -64,7 +64,8 @@ your phone added.
 - pack voltage for 2S batteries (`cell × 2 = pack`);
 - CSV session recording with configurable retention (30 days by default),
   manual cleanup and a share action, plus full cell-history CSV export from
-  the History tab;
+  the History tab. New history rows include sample age, kernel-log timestamp
+  and design capacity in the export for diagnostics;
 - foreground service with a notification, a JobScheduler watchdog, boot
   restore and start-on-charger;
 - English, Russian and Ukrainian UI; Android 13+ per-app language picker;
